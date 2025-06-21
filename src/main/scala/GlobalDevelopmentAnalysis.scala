@@ -29,8 +29,17 @@ object GlobalDevelopmentAnalysis {
       }.toOption
     }
 
+  def main(args: Array[String]): Unit = {
+    val path = "Global_Development_Indicators_2000_2020.csv"
 
-
-
+    val data: Seq[DevIndicator] = Using(Source.fromFile(path)) {
+      source => source.getLines().drop(1).flatMap(parseLine).toSeq
+    } match {
+      caseSuccess(records) => records
+      caseFailure(ex) =>
+        println(s"Failed to load data: ${ex.Message}")
+        return
+    }
+  }
 
 }
