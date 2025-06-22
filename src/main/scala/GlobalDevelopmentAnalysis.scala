@@ -45,7 +45,7 @@ object GlobalDevelopmentAnalysis {
     val bestLife = data
       .filter(_.lifeExpectancy.isDefined)
       .maxBy(_.lifeExpectancy.get)
-    println(s"Question 1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} ($(bestLife.year})")
+    println(s"Question 1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
 
   }
 
