@@ -34,7 +34,7 @@ case class DevIndicator(
 
 
 object GlobalDevelopmentAnalysis {
-  
+
   def calculateMetric[T: Fractional](data: ArrayBuffer[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
     val num = implicitly[Fractional[T]]
     import num._
@@ -53,7 +53,7 @@ object GlobalDevelopmentAnalysis {
 
 
   def main(args: Array[String]): Unit = {
-    val path = "C:\\Users\\waiyi\\OneDrive\\Documents\\GitHub\\Assigment2\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+    val path = "src/main/resources/Global_Development_Indicators_2000_2020.csv"
 
 
     // Instantiate the analysis service
