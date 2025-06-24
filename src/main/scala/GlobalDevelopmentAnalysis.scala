@@ -80,7 +80,7 @@ object GlobalDevelopmentAnalysis {
 
 
   def main(args: Array[String]): Unit = {
-    val path = "C:\\Users\\waiyi\\OneDrive\\Documents\\GitHub\\Assigment2\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+    val path = "/Users/angelleong/Documents/GitHub/assignment-2-group-the-expendables/src/main/resources/Global_Development_Indicators_2000_2020.csv"
 
 
     val data: Seq[DevIndicator] = Using(Source.fromFile(path)) { source =>
