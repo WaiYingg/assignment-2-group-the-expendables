@@ -2,12 +2,15 @@ import scala.io.Source
 import scala.util.{Try, Using, Success, Failure}
 import scala.collection.mutable.ArrayBuffer
 import scala.math.Numeric
-import GlobalDevelopmentAnalysis.RichDoubleCollection
+import GlobalDevelopmentAnalysis._
 
-// Q2: Trait and polymorphic implementations for normalization
+
+
+
 trait Indicator {
   def normalize(value: Double, min: Double, max: Double): Double
 }
+
 
 case object PositiveIndicator extends Indicator {
   def normalize(value: Double, min: Double, max: Double): Double = {
@@ -15,12 +18,15 @@ case object PositiveIndicator extends Indicator {
   }
 }
 
+
 case object NegativeIndicator extends Indicator {
   def normalize(value: Double, min: Double, max: Double): Double = {
     if (max - min == 0) 0.0 else 1.0 - ((value - min) / (max - min))
   }
 }
 
+
+// Case class to represent selected indicators
 case class DevIndicator(
                          year: Int,
                          country: String,
@@ -34,6 +40,7 @@ case class DevIndicator(
 
 
 object GlobalDevelopmentAnalysis {
+
 
   def calculateMetric[T: Fractional](data: ArrayBuffer[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
     val num = implicitly[Fractional[T]]
@@ -53,21 +60,16 @@ object GlobalDevelopmentAnalysis {
 
 
   def main(args: Array[String]): Unit = {
-    val path = "src/main/resources/Global_Development_Indicators_2000_2020.csv"
+    val path ="src/main/resources/Global_Development_Indicators_2000_2020.csv"
 
-
-    // Instantiate the analysis service
     val analysisService = new GlobalDevelopmentAnalysisService(path)
 
-
-    // Call the analysis methods
     analysisService.analyzeLifeExpectancyQ1()
     analysisService.analyzeHealthEducationQ2()
     analysisService.analyzeForestAreaLossQ3()
   }
 
 
-  // Extension for minMax - kept here as an implicit extension
   implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
     def minMax: (Double, Double) = {
       if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
@@ -83,13 +85,9 @@ object GlobalDevelopmentAnalysis {
 }
 
 
-// NEW CLASS: Encapsulates all the analysis logic
 class GlobalDevelopmentAnalysisService(path: String) {
 
 
-
-
-  // Define regions/aggregates to exclude from country-specific analysis
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
     "East Asia & Pacific", "East Asia & Pacific (excluding high income)", "East Asia & Pacific (IDA & IBRD countries)",
@@ -106,7 +104,6 @@ class GlobalDevelopmentAnalysisService(path: String) {
   )
 
 
-  // Private helper method to parse a single line from the CSV
   private def parseLine(line: String): Option[DevIndicator] = {
     val fields = line.split(",(?=([^\"]*\"[^\"]*\")*[^\"]*$)", -1)
     Try {
@@ -118,102 +115,21 @@ class GlobalDevelopmentAnalysisService(path: String) {
         Try(fields(19).toDouble).toOption, // school_enrollment_secondary
         Try(fields(34).toDouble).toOption, // healthcare_capacity_index
         Try(fields(36).toDouble).toOption, // health_development_ratio
-        Try(fields(15).toDouble).toOption  // forest_area_sqkm
+        Try(fields(15).toDouble).toOption  // forest_area_pct
       )
     }.toOption
   }
 
 
-  // Private helper method to load data from the specified path
   private val data: Seq[DevIndicator] = {
     Using(Source.fromFile(path)) { source =>
       source.getLines().drop(1).flatMap(parseLine).toSeq
     } match {
       case Success(records) => records
       case Failure(ex) =>
-        println(s"Failed to load data: ${ex.getMessage}")
+        println(s"Failed to load data from $path: ${ex.getMessage}")
         Seq.empty // Return empty sequence on failure
     }
-  }
-
-
-  // Q2 Data Preparation (Imputation and Normalization parameters)
-  // MODIFIED: Filter out regional aggregates for Q2 calculations
-  private val filteredDataForQ2 = data.filter(r => !excludeRegions.contains(r.country))
-
-
-  // NEW STEP: Calculate the mean for each indicator from filteredDataForQ2
-  // These means will be used for imputation. Handle division by zero if a list could be empty.
-  private val lifeExpectancyValues = filteredDataForQ2.flatMap(_.lifeExpectancy)
-  private val avgLifeExpectancy = if (lifeExpectancyValues.nonEmpty) lifeExpectancyValues.sum / lifeExpectancyValues.size else 0.0
-
-
-  private val childMortalityValues = filteredDataForQ2.flatMap(_.childMortality)
-  private val avgChildMortality = if (childMortalityValues.nonEmpty) childMortalityValues.sum / childMortalityValues.size else 0.0
-
-
-  private val schoolEnrollmentValues = filteredDataForQ2.flatMap(_.schoolEnrollment)
-  private val avgSchoolEnrollment = if (schoolEnrollmentValues.nonEmpty) schoolEnrollmentValues.sum / schoolEnrollmentValues.size else 0.0
-
-
-  private val healthcareCapacityValues = filteredDataForQ2.flatMap(_.healthcareCapacity)
-  private val avgHealthcareCapacity = if (healthcareCapacityValues.nonEmpty) healthcareCapacityValues.sum / healthcareCapacityValues.size else 0.0
-
-
-  private val healthDevRatioValues = filteredDataForQ2.flatMap(_.healthDevRatio)
-  private val avgHealthDevRatio = if (healthDevRatioValues.nonEmpty) healthDevRatioValues.sum / healthDevRatioValues.size else 0.0
-
-
-  // NEW STEP: Create a new sequence of DevIndicator with imputed values
-  // All Option[Double] values for these indicators will now be Some(Double)
-  private val imputedDataForQ2 = filteredDataForQ2.map { r =>
-    r.copy(
-      lifeExpectancy = r.lifeExpectancy.orElse(Some(avgLifeExpectancy)),
-      childMortality = r.childMortality.orElse(Some(avgChildMortality)),
-      schoolEnrollment = r.schoolEnrollment.orElse(Some(avgSchoolEnrollment)),
-      healthcareCapacity = r.healthcareCapacity.orElse(Some(avgHealthcareCapacity)),
-      healthDevRatio = r.healthDevRatio.orElse(Some(avgHealthDevRatio))
-    )
-  }
-
-
-  // Now use imputedDataForQ2 for minMax calculations (all values are guaranteed to be Double)
-  private val minMaxLE = imputedDataForQ2.map(_.lifeExpectancy.get).minMax
-  private val minMaxCM = imputedDataForQ2.map(_.childMortality.get).minMax
-  private val minMaxSE = imputedDataForQ2.map(_.schoolEnrollment.get).minMax
-  private val minMaxHC = imputedDataForQ2.map(_.healthcareCapacity.get).minMax
-  private val minMaxHD = imputedDataForQ2.map(_.healthDevRatio.get).minMax
-
-
-  // Normalization indicators map using the min/max from imputed data
-  private val indicators: Map[String, (Indicator, (Double, Double))] = Map(
-    "LE" -> (PositiveIndicator, minMaxLE),
-    "CM" -> (NegativeIndicator, minMaxCM),
-    "SE" -> (PositiveIndicator, minMaxSE),
-    "HC" -> (PositiveIndicator, minMaxHC),
-    "HD" -> (PositiveIndicator, minMaxHD)
-  )
-
-
-  // MODIFIED: metricFunc to use the (now guaranteed) present Double values from imputed data
-  private val metricFunc: DevIndicator => Double = r => {
-    // Use .get directly as values are now guaranteed to be present after imputation
-    val le = r.lifeExpectancy.get
-    val cm = r.childMortality.get
-    val se = r.schoolEnrollment.get
-    val hc = r.healthcareCapacity.get
-    val hd = r.healthDevRatio.get
-
-
-    val nLE = indicators("LE")._1.normalize(le, indicators("LE")._2._1, indicators("LE")._2._2)
-    val nCM = indicators("CM")._1.normalize(cm, indicators("CM")._2._1, indicators("CM")._2._2)
-    val nSE = indicators("SE")._1.normalize(se, indicators("SE")._2._1, indicators("SE")._2._2)
-    val nHC = indicators("HC")._1.normalize(hc, indicators("HC")._2._1, indicators("HC")._2._2)
-    val nHD = indicators("HD")._1.normalize(hd, indicators("HD")._2._1, indicators("HD")._2._2)
-
-
-    // MODIFIED: Sum the normalized scores without dividing by 5.0
-    nLE + nCM + nSE + nHC + nHD
   }
 
 
@@ -221,8 +137,13 @@ class GlobalDevelopmentAnalysisService(path: String) {
    * Analyzes and prints the country with the highest life expectancy (Q1).
    */
   def analyzeLifeExpectancyQ1(): Unit = {
-    val bestLife = data.filter(_.lifeExpectancy.isDefined).maxBy(_.lifeExpectancy.get)
-    println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
+    val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
+    if (lifeExpectancyData.nonEmpty) {
+      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
+    } else {
+      println("Q1: Could not determine highest life expectancy due to missing data.")
+    }
   }
 
 
@@ -230,10 +151,126 @@ class GlobalDevelopmentAnalysisService(path: String) {
    * Calculates and prints the country with the best composite Health & Education score (Q2).
    */
   def analyzeHealthEducationQ2(): Unit = {
-    val bufferData = ArrayBuffer(imputedDataForQ2: _*) // Use the imputed data for calculation
-    val countryScores = GlobalDevelopmentAnalysis.calculateMetric(bufferData, metricFunc) // Call the static helper
-    val bestCountry = countryScores.maxBy(_._2)
-    println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
+    //Step 0: Filter out regional/income group aggregates
+    val countryData = data.filter { record =>
+      !excludeRegions.contains(record.country)
+    }
+
+
+    if (countryData.isEmpty) {
+      println("Q2: No valid country data found for analysis after filtering. Cannot compute composite scores.")
+      return
+    }
+
+
+    // Step 0b: Calculate global means for each indicator from the 'countryData'
+    val lifeExpectancyValues = countryData.flatMap(_.lifeExpectancy)
+    val globalAvgLE = if (lifeExpectancyValues.nonEmpty) lifeExpectancyValues.sum / lifeExpectancyValues.size else 0.0
+
+
+    val childMortalityValues = countryData.flatMap(_.childMortality)
+    val globalAvgCM = if (childMortalityValues.nonEmpty) childMortalityValues.sum / childMortalityValues.size else 0.0
+
+
+    val schoolEnrollmentValues = countryData.flatMap(_.schoolEnrollment)
+    val globalAvgSE = if (schoolEnrollmentValues.nonEmpty) schoolEnrollmentValues.sum / schoolEnrollmentValues.size else 0.0
+
+
+    val healthcareCapacityValues = countryData.flatMap(_.healthcareCapacity)
+    val globalAvgHC = if (healthcareCapacityValues.nonEmpty) healthcareCapacityValues.sum / healthcareCapacityValues.size else 0.0
+
+
+    val healthDevRatioValues = countryData.flatMap(_.healthDevRatio)
+    val globalAvgHD = if (healthDevRatioValues.nonEmpty) healthDevRatioValues.sum / healthDevRatioValues.size else 0.0
+
+
+    //Step 0: Create a new dataset where missing values (None) are replaced with the global means
+    val imputedData = countryData.map { record =>
+      record.copy(
+        lifeExpectancy = record.lifeExpectancy.orElse(Some(globalAvgLE)),
+        childMortality = record.childMortality.orElse(Some(globalAvgCM)),
+        schoolEnrollment = record.schoolEnrollment.orElse(Some(globalAvgSE)),
+        healthcareCapacity = record.healthcareCapacity.orElse(Some(globalAvgHC)),
+        healthDevRatio = record.healthDevRatio.orElse(Some(globalAvgHD))
+      )
+    }
+
+
+    // Step 1: Compute Average Indicator Values per Country from imputedData
+    val countryAverages: Map[String, (Double, Double, Double, Double, Double)] = imputedData
+      .groupBy(_.country)
+      .map { case (country, records) =>
+        val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
+        val avgCM = records.map(_.childMortality.get).sum / records.size.toDouble
+        val avgSE = records.map(_.schoolEnrollment.get).sum / records.size.toDouble
+        val avgHC = records.map(_.healthcareCapacity.get).sum / records.size.toDouble
+        val avgHD = records.map(_.healthDevRatio.get).sum / records.size.toDouble
+
+
+        (country, (avgLE, avgCM, avgSE, avgHC, avgHD))
+      }
+
+
+    // --- Step 2: Compute Min and Max Values for these AVERAGED Indicators
+    if (countryAverages.isEmpty) {
+      println("Q2: No country averages computed after imputation. Cannot compute min/max for normalization.")
+      return
+    }
+
+
+    val allAvgLEs = countryAverages.values.map(_._1)
+    val minMaxLE_avg = allAvgLEs.minMax
+
+
+    val allAvgCMs = countryAverages.values.map(_._2)
+    val minMaxCM_avg = allAvgCMs.minMax
+
+
+    val allAvgSEs = countryAverages.values.map(_._3)
+    val minMaxSE_avg = allAvgSEs.minMax
+
+
+    val allAvgHCs = countryAverages.values.map(_._4)
+    val minMaxHC_avg = allAvgHCs.minMax
+
+
+    val allAvgHDs = countryAverages.values.map(_._5)
+    val minMaxHD_avg = allAvgHDs.minMax
+
+
+
+
+    // Step 3: Define min-max normalization function
+    def normalize(value: Double, minVal: Double, maxVal: Double): Double = {
+      if (maxVal - minVal == 0) 0.0 // Avoid division by zero
+      else (value - minVal) / (maxVal - minVal)
+    }
+
+
+    // Step 4: Compute Final Composite Score per Country using Normalized Averages
+    val finalCountryScores = countryAverages
+      .map { case (country, (avgLE, avgCM, avgSE, avgHC, avgHD)) =>
+        val nLE = normalize(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
+        val nCM = 1 - normalize(avgCM, minMaxCM_avg._1, minMaxCM_avg._2) // Inverted for child mortality
+        val nSE = normalize(avgSE, minMaxSE_avg._1, minMaxSE_avg._2)
+        val nHC = normalize(avgHC, minMaxHC_avg._1, minMaxHC_avg._2)
+        val nHD = normalize(avgHD, minMaxHD_avg._1, minMaxHD_avg._2)
+
+
+        // Sum the normalized scores
+        val compositeScore = nLE + nCM + nSE + nHC + nHD
+        (country, compositeScore)
+      }
+      .toList // Convert to List to ensure sortBy is available
+      .sortBy(-_._2) // Sort by composite score in descending order
+
+
+    if (finalCountryScores.nonEmpty) {
+      val bestCountry = finalCountryScores.head
+      println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
+    } else {
+      println("\nQ2: No composite scores calculated. Cannot determine best country.")
+    }
   }
 
 
