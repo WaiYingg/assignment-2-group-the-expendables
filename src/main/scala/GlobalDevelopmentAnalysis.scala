@@ -42,7 +42,7 @@ case class DevIndicator(
 object GlobalDevelopmentAnalysis {
 
 
-  def calculateMetric[T: Fractional](data: ArrayBuffer[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
+  def calculateMetric[T: Fractional](data: Iterable[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
     val num = implicitly[Fractional[T]]
     import num._
 
