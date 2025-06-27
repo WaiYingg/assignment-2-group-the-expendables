@@ -6,10 +6,9 @@ import scala.collection.mutable.Map
 import scala.io.Source
 import scala.util.{Try, Using, Success, Failure}
 import scala.math.Numeric
-import GlobalDevelopmentAnalysis._ 
+import GlobalDevelopmentAnalysis._
 
 
-// Case class to represent Global Development Indicator data (Your existing DevIndicator)
 case class DevIndicator(
                          year: Int,
                          country: String,
@@ -21,7 +20,7 @@ case class DevIndicator(
                          forestArea: Option[Double]
                        )
 
-// Trait and objects for normalization (Your existing Indicator trait and objects)
+
 trait Indicator {
   def normalize(value: Double, min: Double, max: Double): Double
 }
@@ -38,11 +37,9 @@ case object NegativeIndicator extends Indicator {
   }
 }
 
-// New CSVProcessor class adapted for DevIndicator
 class CSVProcessor(filePath: String) {
 
-  // A set of regions to exclude during parsing, if you want to apply it early
-  // You can also keep this filtering in the service class if preferred.
+
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
     "East Asia & Pacific", "East Asia & Pacific (excluding high income)", "East Asia & Pacific (IDA & IBRD countries)",
@@ -58,60 +55,90 @@ class CSVProcessor(filePath: String) {
     "Fragile and conflict affected situations", "Developing economies", "Heavily indebted poor countries (HIPC)"
   )
 
-  // Method to parse a single line into an Option[DevIndicator]
-  private def parseLine(line: String): Option[DevIndicator] = {
-    // Note: This regex is for handling commas within quoted fields and splitting by commas outside quotes.
-    val fields = line.split(",(?=([^\"]*\"[^\"]*\")*[^\"]*$)", -1)
-    Try {
-      // Ensure fields has enough elements before accessing.
-      // This is a simplified check. A more robust solution might map header to index.
-      if (fields.length < 23) { // Minimum required fields based on your DevIndicator
-        throw new IllegalArgumentException(s"Insufficient fields in line: $line")
-      }
-      DevIndicator(
-        fields(0).toInt,          // Year
-        fields(2),                // Country
-        Try(fields(17).toDouble).toOption, // Life Expectancy at birth, total (years)
-        Try(fields(18).toDouble).toOption, // Mortality rate, under-5 (per 1,000 live births)
-        Try(fields(19).toDouble).toOption, // School enrollment, primary (% net)
-        Try(fields(21).toDouble).toOption, // Hospital beds (per 1,000 people)
-        Try(fields(22).toDouble).toOption, // Physicians (per 1,000 people)
-        Try(fields(15).toDouble).toOption  // Forest area (% of land area)
-      )
-    }.toOption // Converts Success to Some, Failure to None
-  }
-
-  // Method to read CSV file and parse it into a list of DevIndicator instances
   def readCSV(): Option[List[DevIndicator]] = {
-    Using(Source.fromFile(filePath)) { source =>
-      val dataBuffer = ArrayBuffer.empty[DevIndicator] // Buffer to store parsed data
+    try {
+      /* Reference:
+       * Title: Lecture 1 source code
+       * Author: Chin, T.M
+       * Date: 09 Jul 2024
+       */
+      val reader = new CSVReader(new FileReader(new File(filePath)))
+      val rows = reader.readAll().asScala.toArray
 
-      // Skip the header line (first line)
-      val lines = source.getLines().drop(1)
+      val dataBuffer = ArrayBuffer.empty[DevIndicator]
 
-      // Iterate through each line and parse it
-      lines.foreach { line =>
-        parseLine(line).foreach { devIndicator =>
-          // Only add to buffer if the country is not in the excludeRegions set
-          if (!excludeRegions.contains(devIndicator.country)) {
-            dataBuffer += devIndicator
-          }
+
+      if (rows.isEmpty) {
+        println(s"CSV file at $filePath is empty or contains no data rows.")
+        reader.close()
+        return Some(dataBuffer.toList)
+      }
+
+      val header = rows.head.map(_.trim)
+
+      val indices = Map(
+        "year" -> header.indexOf("Year"),
+        "country" -> header.indexOf("Country Name"),
+        "lifeExpectancy" -> header.indexOf("Life expectancy at birth, total (years)"),
+        "childMortality" -> header.indexOf("Mortality rate, under-5 (per 1,000 live births)"),
+        "schoolEnrollment" -> header.indexOf("School enrollment, primary (% net)"),
+        "hospitalBeds" -> header.indexOf("Hospital beds (per 1,000 people)"),
+        "physicians" -> header.indexOf("Physicians (per 1,000 people)"),
+        "forestArea" -> header.indexOf("Forest area (% of land area)")
+      )
+
+
+      val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
+      if (missingHeaders.nonEmpty) {
+        throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
+      }
+
+
+      for (i <- 1 until rows.size) {
+        val cols = rows(i).map(_.trim)
+
+        def getValue(index: Int): String =
+          if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
+
+
+        val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+        val country = getValue(indices("country"))
+        val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
+        val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
+        val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
+        val hospitalBeds = Try(getValue(indices("hospitalBeds")).toDouble).toOption
+        val physicians = Try(getValue(indices("physicians")).toDouble).toOption
+        val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+
+
+        if (!excludeRegions.contains(country) && country.nonEmpty && year > 0) {
+          dataBuffer += DevIndicator(
+            year,
+            country,
+            lifeExpectancy,
+            childMortality,
+            schoolEnrollment,
+            hospitalBeds,
+            physicians,
+            forestArea
+          )
         }
       }
-      dataBuffer.toList // Convert ArrayBuffer to immutable List
-    } match {
-      case Success(records) => Some(records)
-      case Failure(ex) =>
-        println(s"Failed to load data from $filePath: ${ex.getMessage}")
-        None // Return None in case of any exception during file reading
+      reader.close()
+      Some(dataBuffer.toList)
+    } catch {
+      case _: FileNotFoundException =>
+        println(s"File not found at: $filePath")
+        None
+      case ex: Exception =>
+        println("An exception occurred during CSV processing: " + ex.getMessage)
+        None
     }
   }
 }
 
-// Your existing GlobalDevelopmentAnalysis object
+
 object GlobalDevelopmentAnalysis {
-  // This calculateMetric is currently not used by your main analysis methods
-  // but keeping it here as it was in your original code.
   def calculateMetric[T: Fractional](data: Iterable[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
     val num = implicitly[Fractional[T]]
     import num._
@@ -126,18 +153,18 @@ object GlobalDevelopmentAnalysis {
   }
 
   def main(args: Array[String]): Unit = {
-    val path = "src/main/resources/Global_Development_Indicators_2000_2020.csv"
 
-    // 1. Create an instance of the new CSVProcessor
+    val path = "C:\\Users\\waiyi\\OneDrive\\Documents\\GitHub\\Assigment2\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+
+
     val csvProcessor = new CSVProcessor(path)
 
-    // 2. Read the data using the CSVProcessor
+
     val dataOption = csvProcessor.readCSV()
 
-    // 3. Match on the Option result from readCSV
+    
     dataOption match {
       case Some(data) =>
-        // If data is successfully read, initialize GlobalDevelopmentAnalysisService with the parsed data
         val analysisService = new GlobalDevelopmentAnalysisService(data)
 
         println("Starting Global Development Analysis:\n")
@@ -147,12 +174,11 @@ object GlobalDevelopmentAnalysis {
         println("\nAnalysis Complete.")
 
       case None =>
-        // If reading the CSV failed, print an error message
-        println("Analysis could not proceed due to failure in reading CSV data.")
+        println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
     }
   }
 
-  // Your existing implicit class for minMax
+
   implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
     def minMax: (Double, Double) = {
       if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
@@ -167,19 +193,10 @@ object GlobalDevelopmentAnalysis {
   }
 }
 
-// Modified GlobalDevelopmentAnalysisService to accept already parsed data
+
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
-  // excludeRegions can now be removed from here if filtering is done in CSVProcessor
-  // or kept if you want separate control over filtering. For now, let's keep it here
-  // and ensure CSVProcessor doesn't double filter if you only want it filtered once.
-  // Given your original code, it's safer to keep it here and let CSVProcessor load all.
-  // I will adjust the CSVProcessor to NOT filter, and let this class do it as before.
-  //
-  // UPDATE: I've moved the excludeRegions filtering into the CSVProcessor for cleaner
-  // data loading, so the data passed to this service is already filtered.
-  // Thus, this `excludeRegions` set is technically no longer needed here if CSVProcessor handles it.
-  // I'm keeping it for reference/consistency but it's not actively used in the filter calls below.
+
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
     "East Asia & Pacific", "East Asia & Pacific (excluding high income)", "East Asia & Pacific (IDA & IBRD countries)",
@@ -196,9 +213,6 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
   )
 
 
-  // The 'data' parameter in the constructor is now the pre-loaded and filtered data
-  // from the CSVProcessor.
-  // You no longer need the 'private val data: Seq[DevIndicator] = {' block here.
 
   def analyzeLifeExpectancyQ1(): Unit = {
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
@@ -211,15 +225,13 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
   }
 
   def analyzeHealthEducationQ2(): Unit = {
-    // The data passed to the service is already filtered for excludeRegions by CSVProcessor.
-    val countryData = data // No need for further filtering here
+    val countryData = data
 
     if (countryData.isEmpty) {
       println("Q2: No valid country data found for analysis after filtering. Cannot compute composite scores.")
       return
     }
 
-    // --- Imputation calculations (unchanged) ---
     val lifeExpectancyValues = countryData.flatMap(_.lifeExpectancy)
     val globalAvgLE = if (lifeExpectancyValues.nonEmpty) lifeExpectancyValues.sum / lifeExpectancyValues.size else 0.0
 
@@ -248,7 +260,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val countryAverages: Map[String, (Double, Double, Double, Double, Double)] = imputedData
       .groupBy(_.country)
       .map { case (country, records) =>
-        val avgLE = records.map(_.lifeExpectency.get).sum / records.size.toDouble
+        val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
         val avgCM = records.map(_.childMortality.get).sum / records.size.toDouble
         val avgSE = records.map(_.schoolEnrollment.get).sum / records.size.toDouble
         val avgHB = records.map(_.hospitalBeds.get).sum / records.size.toDouble
@@ -285,10 +297,10 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val finalCountryScores = countryAverages
       .map { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
         val nLE = normalize(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
-        val nCM = 1 - normalize(avgCM, minMaxCM_avg._1, minMaxCM_avg._2) // Child mortality is negative indicator
+        val nCM = 1 - normalize(avgCM, minMaxCM_avg._1, minMaxCM_avg._2)
         val nSE = normalize(avgSE, minMaxSE_avg._1, minMaxSE_avg._2)
         val nHB = normalize(avgHB, minMaxHB_avg._1, minMaxHB_avg._2)
-        val nPH = normalize(avgPH, minMaxPH_avg._1, minMaxPH_ph._2)
+        val nPH = normalize(avgPH, minMaxPH_avg._1, minMaxPH_avg._2)
 
         val compositeScore = nLE + nCM + nSE + nHB + nPH
         (country, compositeScore)
@@ -305,20 +317,19 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
   }
 
   def analyzeForestAreaLossQ3(): Unit = {
-    // Data is already filtered by CSVProcessor.
     val forestLoss = data
-      .filter(r => (r.year == 2000 || r.year == 2020)) // Filter for specific years
+      .filter(r => (r.year == 2000 || r.year == 2020))
       .groupBy(_.country)
       .collect {
-        case (country, records) if records.length == 2 => // Ensure we have both 2000 and 2020 data
+        case (country, records) if records.length == 2 =>
           val area2000 = records.find(_.year == 2000).flatMap(_.forestArea)
           val area2020 = records.find(_.year == 2020).flatMap(_.forestArea)
           (area2000, area2020) match {
-            case (Some(a0), Some(a1)) => Some((country, a0 - a1)) // Calculate loss
-            case _ => None // If either year's data is missing, skip
+            case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+            case _ => None
           }
       }
-      .flatten // Remove the None values
+      .flatten
 
     forestLoss.maxByOption(_._2) match {
       case Some((country, loss)) =>
@@ -328,3 +339,4 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 }
+
