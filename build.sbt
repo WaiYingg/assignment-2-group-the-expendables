@@ -4,5 +4,6 @@ ThisBuild / scalaVersion := "3.3.6"
 
 lazy val root = (project in file("."))
   .settings(
-    name := "Assignment2"
+    name := "Assignment2",
+    libraryDependencies += "com.opencsv" % "opencsv" % "5.9"
   )

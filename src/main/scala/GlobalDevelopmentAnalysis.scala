@@ -1,13 +1,11 @@
 import com.opencsv.CSVReader
 import java.io.{File, FileReader, FileNotFoundException}
-import scala.collection.JavaConverters._
+import scala.collection.JavaConverters._ 
 import scala.collection.mutable.ArrayBuffer
-import scala.collection.mutable.Map
-import scala.io.Source
+import scala.collection.mutable.{Map => MutableMap}
 import scala.util.{Try, Using, Success, Failure}
 import scala.math.Numeric
 import GlobalDevelopmentAnalysis._
-
 
 case class DevIndicator(
                          year: Int,
@@ -19,7 +17,6 @@ case class DevIndicator(
                          physicians: Option[Double],
                          forestArea: Option[Double]
                        )
-
 
 trait Indicator {
   def normalize(value: Double, min: Double, max: Double): Double
@@ -39,7 +36,6 @@ case object NegativeIndicator extends Indicator {
 
 class CSVProcessor(filePath: String) {
 
-
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
     "East Asia & Pacific", "East Asia & Pacific (excluding high income)", "East Asia & Pacific (IDA & IBRD countries)",
@@ -56,52 +52,40 @@ class CSVProcessor(filePath: String) {
   )
 
   def readCSV(): Option[List[DevIndicator]] = {
-    try {
-      /* Reference:
-       * Title: Lecture 1 source code
-       * Author: Chin, T.M
-       * Date: 09 Jul 2024
-       */
-      val reader = new CSVReader(new FileReader(new File(filePath)))
+   
+    Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
       val rows = reader.readAll().asScala.toArray
-
-      val dataBuffer = ArrayBuffer.empty[DevIndicator]
-
-
+      val dataBuffer = ArrayBuffer.empty[DevIndicator] 
+      
       if (rows.isEmpty) {
         println(s"CSV file at $filePath is empty or contains no data rows.")
-        reader.close()
-        return Some(dataBuffer.toList)
+        return Some(dataBuffer.toList) 
       }
-
-      val header = rows.head.map(_.trim)
-
-      val indices = Map(
-        "year" -> header.indexOf("Year"),
-        "country" -> header.indexOf("Country Name"),
-        "lifeExpectancy" -> header.indexOf("Life expectancy at birth, total (years)"),
-        "childMortality" -> header.indexOf("Mortality rate, under-5 (per 1,000 live births)"),
-        "schoolEnrollment" -> header.indexOf("School enrollment, primary (% net)"),
-        "hospitalBeds" -> header.indexOf("Hospital beds (per 1,000 people)"),
-        "physicians" -> header.indexOf("Physicians (per 1,000 people)"),
-        "forestArea" -> header.indexOf("Forest area (% of land area)")
+      
+      val header = rows.head.map(_.trim) 
+      val indices: MutableMap[String, Int] = MutableMap( 
+        "year" -> header.indexOf("year"),
+        "country" -> header.indexOf("country_name"),
+        "lifeExpectancy" -> header.indexOf("life_expectancy"),
+        "childMortality" -> header.indexOf("child_mortality"),
+        "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
+        "hospitalBeds" -> header.indexOf("hospital_beds_per_1000"),
+        "physicians" -> header.indexOf("physicians_per_1000"),
+        "forestArea" -> header.indexOf("forest_area_pct")
       )
-
-
+      
       val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
       if (missingHeaders.nonEmpty) {
         throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
       }
-
-
+      
       for (i <- 1 until rows.size) {
         val cols = rows(i).map(_.trim)
-
+        
         def getValue(index: Int): String =
           if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
-
-
-        val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+        
+        val year = Try(getValue(indices("year")).toInt).getOrElse(0) 
         val country = getValue(indices("country"))
         val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
         val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
@@ -109,9 +93,8 @@ class CSVProcessor(filePath: String) {
         val hospitalBeds = Try(getValue(indices("hospitalBeds")).toDouble).toOption
         val physicians = Try(getValue(indices("physicians")).toDouble).toOption
         val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
-
-
-        if (!excludeRegions.contains(country) && country.nonEmpty && year > 0) {
+        
+        if (!excludeRegions.contains(country) && country.nonEmpty && year > 0) { 
           dataBuffer += DevIndicator(
             year,
             country,
@@ -124,60 +107,53 @@ class CSVProcessor(filePath: String) {
           )
         }
       }
-      reader.close()
-      Some(dataBuffer.toList)
-    } catch {
-      case _: FileNotFoundException =>
-        println(s"File not found at: $filePath")
-        None
-      case ex: Exception =>
-        println("An exception occurred during CSV processing: " + ex.getMessage)
-        None
+      dataBuffer.toList 
+    } match {
+      case Success(records) => Some(records)
+      case Failure(ex) =>
+        println("An error occurred during CSV file processing: " + ex.getMessage)
+        None 
     }
   }
 }
 
 
 object GlobalDevelopmentAnalysis {
-  def calculateMetric[T: Fractional](data: Iterable[DevIndicator], metricFunc: DevIndicator => T): Map[String, T] = {
+ 
+  def calculateMetric[T: Fractional](data: Iterable[DevIndicator], metricFunc: DevIndicator => T): MutableMap[String, T] = { 
     val num = implicitly[Fractional[T]]
     import num._
     val grouped = data.groupBy(_.country)
+
 
     grouped.map { case (country, records) =>
       val metrics = records.map(metricFunc).filter(_ != zero)
       val sum = metrics.foldLeft(zero)(_ + _)
       val avg = if (metrics.nonEmpty) sum / fromInt(metrics.size) else zero
       (country, avg)
-    }.toMap
+    }.to(MutableMap) 
   }
 
+
   def main(args: Array[String]): Unit = {
-
-    val path = "C:\\Users\\waiyi\\OneDrive\\Documents\\GitHub\\Assigment2\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
-
-
+  
+    val path = System.getProperty("user.dir") + "\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
     val csvProcessor = new CSVProcessor(path)
-
-
     val dataOption = csvProcessor.readCSV()
 
-    
     dataOption match {
       case Some(data) =>
         val analysisService = new GlobalDevelopmentAnalysisService(data)
-
         println("Starting Global Development Analysis:\n")
         analysisService.analyzeLifeExpectancyQ1()
         analysisService.analyzeHealthEducationQ2()
         analysisService.analyzeForestAreaLossQ3()
         println("\nAnalysis Complete.")
-
+        
       case None =>
         println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
     }
   }
-
 
   implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
     def minMax: (Double, Double) = {
@@ -193,9 +169,7 @@ object GlobalDevelopmentAnalysis {
   }
 }
 
-
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
-
 
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
@@ -209,12 +183,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     "Pacific island small states", "Post-demographic dividend", "Pre-demographic dividend", "Small states",
     "South Asia", "South Asia (IDA & IBRD countries)", "Sub-Saharan Africa", "Sub-Saharan Africa (excluding high income)",
     "Sub-Saharan Africa (IDA & IBRD countries)", "Upper middle income", "Euro Area",
-    "Fragile and conflict affected situations", "Developing economies", "Heavily indebted poor countries (HIPC)"
+    "Fragile and conflict affected situations", "Developing economies", "Heavily indebted poor countries (HIPPC)"
   )
 
 
-
   def analyzeLifeExpectancyQ1(): Unit = {
+
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
     if (lifeExpectancyData.nonEmpty) {
       val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
@@ -257,7 +231,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       )
     }
 
-    val countryAverages: Map[String, (Double, Double, Double, Double, Double)] = imputedData
+    val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = imputedData
       .groupBy(_.country)
       .map { case (country, records) =>
         val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
@@ -266,8 +240,10 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         val avgHB = records.map(_.hospitalBeds.get).sum / records.size.toDouble
         val avgPH = records.map(_.physicians.get).sum / records.size.toDouble
 
+
         (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
-      }
+      }.to(MutableMap)
+
 
     if (countryAverages.isEmpty) {
       println("Q2: No country averages computed after imputation. Cannot compute min/max for normalization.")
@@ -308,6 +284,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       .toList
       .sortBy(-_._2)
 
+
     if (finalCountryScores.nonEmpty) {
       val bestCountry = finalCountryScores.head
       println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
@@ -339,4 +316,3 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 }
-
