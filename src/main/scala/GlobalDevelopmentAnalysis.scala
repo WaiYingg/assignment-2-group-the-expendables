@@ -87,12 +87,20 @@ class CSVProcessor(filePath: String) {
 
         val year = Try(getValue(indices("year")).toInt).getOrElse(0)
         val country = getValue(indices("country"))
-        val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
-        val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
-        val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
-        val hospitalBeds = Try(getValue(indices("hospitalBeds")).toDouble).toOption
-        val physicians = Try(getValue(indices("physicians")).toDouble).toOption
-        val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+
+
+        if (!excludeRegions.contains(country) && country.nonEmpty) {
+          val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+
+
+          if (year > 0) {
+            val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
+            val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
+            val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
+            val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
+            val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
+            val forestArea = Try(indices("forestArea")).toOption.flatMap(idx => Try(getValue(idx).toDouble).toOption)
+
 
         if (!excludeRegions.contains(country) && country.nonEmpty && year > 0) {
           dataBuffer += DevIndicator(
