@@ -6,6 +6,7 @@ import scala.collection.mutable.{Map => MutableMap}
 import scala.util.{Try, Using, Success, Failure}
 import GlobalDevelopmentAnalysis._
 
+
 case class DevIndicator(
                          year: Int,
                          country: String,
@@ -17,9 +18,11 @@ case class DevIndicator(
                          forestArea: Option[Double]
                        )
 
+
 trait Indicator {
   def normalize(value: Double, min: Double, max: Double): Double
 }
+
 
 case object PositiveIndicator extends Indicator {
   override def normalize(value: Double, min: Double, max: Double): Double = {
@@ -27,13 +30,16 @@ case object PositiveIndicator extends Indicator {
   }
 }
 
+
 case object NegativeIndicator extends Indicator {
   override def normalize(value: Double, min: Double, max: Double): Double = {
     if (max - min == 0) 0.0 else 1.0 - ((value - min) / (max - min))
   }
 }
 
+
 class CSVProcessor(filePath: String) {
+
 
   private val excludeRegions = Set(
     "World", "Africa Eastern and Southern", "Africa Western and Central",
@@ -50,6 +56,7 @@ class CSVProcessor(filePath: String) {
     "Fragile and conflict affected situations", "Developing economies", "Heavily indebted poor countries (HIPC)"
   )
 
+
   def readCSV(): Option[List[DevIndicator]] = {
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
       val rows = reader.readAll().asScala.toList
@@ -60,7 +67,9 @@ class CSVProcessor(filePath: String) {
         return Some(List.empty[DevIndicator])
       }
 
+
       val header = rows.head.map(_.trim)
+
 
       val indices: MutableMap[String, Int] = MutableMap(
         "year" -> header.indexOf("year"),
@@ -73,19 +82,22 @@ class CSVProcessor(filePath: String) {
         "forestArea" -> header.indexOf("forest_area_pct")
       )
 
+
       val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
       if (missingHeaders.nonEmpty) {
         throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
       }
 
+
       val dataBuffer = ArrayBuffer.empty[DevIndicator]
-      for (i <- 1 until rows.size) {
-        val cols = rows(i).map(_.trim)
+      rows.drop(1).foreach { colsArray =>
+        val cols = colsArray.map(_.trim)
+
 
         def getValue(index: Int): String =
           if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
 
-        val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+
         val country = getValue(indices("country"))
 
 
@@ -127,14 +139,17 @@ class CSVProcessor(filePath: String) {
   }
 }
 
+
 object GlobalDevelopmentAnalysis {
 
-  def main(args: Array[String]): Unit = {
 
-    val path = System.getProperty("user.dir") + "\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+  def main(args: Array[String]): Unit = {
+    val path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
+
 
     val csvProcessor = new CSVProcessor(path)
     val dataOption = csvProcessor.readCSV()
+
 
     dataOption match {
       case Some(data) =>
@@ -148,6 +163,7 @@ object GlobalDevelopmentAnalysis {
         println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
     }
   }
+
 
   implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
     def minMax: (Double, Double) = {
@@ -163,8 +179,9 @@ object GlobalDevelopmentAnalysis {
   }
 }
 
-// Service class to perform the development indicator analysis
+
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
+
 
   def analyzeLifeExpectancyQ1(): Unit = {
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
@@ -176,6 +193,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 
+
   def analyzeHealthEducationQ2(): Unit = {
     if (data.isEmpty) {
       println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
@@ -186,12 +204,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val countryAverages: MutableMap[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
       .groupBy(_.country)
       .map { case (country, records) =>
-
         val leValues = records.flatMap(_.lifeExpectancy)
         val cmValues = records.flatMap(_.childMortality)
         val seValues = records.flatMap(_.schoolEnrollment)
-        val hbValues = records.flatMap(_.hospitalBeds)
-        val phValues = records.flatMap(_.physicians)
+        val hciValues = records.flatMap(_.healthcareCapacityIndex)
+        val hdrValues = records.flatMap(_.healthDevelopmentRatio)
+
 
         val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
         val avgCM = if (cmValues.nonEmpty) Some(cmValues.sum / cmValues.size) else None
@@ -199,7 +217,8 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         val avgHCI = if (hciValues.nonEmpty) Some(hciValues.sum / hciValues.size) else None
         val avgHDR = if (hdrValues.nonEmpty) Some(hdrValues.sum / hdrValues.size) else None
 
-        (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
+
+        (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
       }.to(MutableMap)
 
 
@@ -257,6 +276,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       .toList
       .sortBy(-_._2)
 
+
     if (finalCountryScores.nonEmpty) {
       val bestCountry = finalCountryScores.head
       println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
@@ -265,12 +285,13 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 
+
   def analyzeForestAreaLossQ3(): Unit = {
     val forestLoss = data
       .filter(r => (r.year == 2000 || r.year == 2020))
       .groupBy(_.country)
       .collect {
-        case (country, records) if records.length == 2 =>
+        case (country, records) =>
           val area2000 = records.find(_.year == 2000).flatMap(_.forestArea)
           val area2020 = records.find(_.year == 2020).flatMap(_.forestArea)
           (area2000, area2020) match {
@@ -280,6 +301,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       }
       .flatten
 
+
     forestLoss.maxByOption(_._2) match {
       case Some((country, loss)) =>
         println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
@@ -288,3 +310,5 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 }
+
+
