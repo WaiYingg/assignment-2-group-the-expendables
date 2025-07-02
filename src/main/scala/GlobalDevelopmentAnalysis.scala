@@ -12,8 +12,8 @@ case class DevIndicator(
                          lifeExpectancy: Option[Double],
                          childMortality: Option[Double],
                          schoolEnrollment: Option[Double],
-                         hospitalBeds: Option[Double],
-                         physicians: Option[Double],
+                         healthcareCapacityIndex: Option[Double],
+                         healthDevelopmentRatio: Option[Double],
                          forestArea: Option[Double]
                        )
 
