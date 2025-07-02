@@ -22,7 +22,7 @@ trait Indicator {
 }
 
 case object PositiveIndicator extends Indicator {
-  def normalize(value: Double, min: Double, max: Double): Double = {
+  override def normalize(value: Double, min: Double, max: Double): Double = {
     if (max - min == 0) 0.0 else (value - min) / (max - min)
   }
 }
