@@ -244,7 +244,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       val bestCountry = finalCountryScores.head
       println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
     } else {
-      println("\nQ2: No composite scores calculated. Cannot determine best country.")
+      println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
     }
   }
 
