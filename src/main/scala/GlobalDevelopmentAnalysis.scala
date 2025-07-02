@@ -67,8 +67,8 @@ class CSVProcessor(filePath: String) {
         "lifeExpectancy" -> header.indexOf("life_expectancy"),
         "childMortality" -> header.indexOf("child_mortality"),
         "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
-        "hospitalBeds" -> header.indexOf("hospital_beds_per_1000"),
-        "physicians" -> header.indexOf("physicians_per_1000"),
+        "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
+        "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
         "forestArea" -> header.indexOf("forest_area_pct")
       )
 
