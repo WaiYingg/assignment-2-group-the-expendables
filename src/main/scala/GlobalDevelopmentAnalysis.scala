@@ -183,7 +183,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
 
 
-    val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = data
+    val countryAverages: MutableMap[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
       .groupBy(_.country)
       .map { case (country, records) =>
 
