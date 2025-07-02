@@ -222,10 +222,17 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val minMaxHCI_avg = if (allHCI_avg.nonEmpty) allHCI_avg.minMax else (0.0, 0.0)
     val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
 
-    def normalize(value: Double, minVal: Double, maxVal: Double): Double = {
-      if (maxVal - minVal == 0) 0.0
-      else (value - minVal) / (maxVal - minVal)
+
+    def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, isNegative: Boolean = false): Option[Double] = {
+      value.map { v =>
+        if (maxVal - minVal == 0) 0.0
+        else {
+          val normalized = (v - minVal) / (maxVal - minVal)
+          if (isNegative) 1.0 - normalized else normalized
+        }
+      }
     }
+
 
     val finalCountryScores = countryAverages
       .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
