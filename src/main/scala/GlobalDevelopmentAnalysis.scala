@@ -102,17 +102,19 @@ class CSVProcessor(filePath: String) {
             val forestArea = Try(indices("forestArea")).toOption.flatMap(idx => Try(getValue(idx).toDouble).toOption)
 
 
-        if (!excludeRegions.contains(country) && country.nonEmpty && year > 0) {
-          dataBuffer += DevIndicator(
-            year,
-            country,
-            lifeExpectancy,
-            childMortality,
-            schoolEnrollment,
-            hospitalBeds,
-            physicians,
-            forestArea
-          )
+
+
+            dataBuffer += DevIndicator(
+              year,
+              country,
+              lifeExpectancy,
+              childMortality,
+              schoolEnrollment,
+              healthcareCapacityIndex,
+              healthDevelopmentRatio,
+              forestArea
+            )
+          }
         }
       }
       dataBuffer.toList
