@@ -28,7 +28,7 @@ case object PositiveIndicator extends Indicator {
 }
 
 case object NegativeIndicator extends Indicator {
-  def normalize(value: Double, min: Double, max: Double): Double = {
+  override def normalize(value: Double, min: Double, max: Double): Double = {
     if (max - min == 0) 0.0 else 1.0 - ((value - min) / (max - min))
   }
 }
