@@ -208,11 +208,19 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       return
     }
 
-    val minMaxLE_avg = countryAverages.values.map(_._1).minMax
-    val minMaxCM_avg = countryAverages.values.map(_._2).minMax
-    val minMaxSE_avg = countryAverages.values.map(_._3).minMax
-    val minMaxHB_avg = countryAverages.values.map(_._4).minMax
-    val minMaxPH_avg = countryAverages.values.map(_._5).minMax
+
+    val allLE_avg = countryAverages.values.flatMap(_._1)
+    val allCM_avg = countryAverages.values.flatMap(_._2)
+    val allSE_avg = countryAverages.values.flatMap(_._3)
+    val allHCI_avg = countryAverages.values.flatMap(_._4)
+    val allHDR_avg = countryAverages.values.flatMap(_._5)
+
+
+    val minMaxLE_avg = if (allLE_avg.nonEmpty) allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if (allCM_avg.nonEmpty) allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if (allSE_avg.nonEmpty) allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHCI_avg = if (allHCI_avg.nonEmpty) allHCI_avg.minMax else (0.0, 0.0)
+    val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
 
     def normalize(value: Double, minVal: Double, maxVal: Double): Double = {
       if (maxVal - minVal == 0) 0.0
