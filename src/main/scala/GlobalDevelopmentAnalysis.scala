@@ -116,3 +116,40 @@ class CSVProcessor(filePath: String) {
     }
   }
 }
+
+object GlobalDevelopmentAnalysis {
+
+  def main(args: Array[String]): Unit = {
+
+    val path = System.getProperty("user.dir") + "\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+
+    val csvProcessor = new CSVProcessor(path)
+    val dataOption = csvProcessor.readCSV()
+
+    dataOption match {
+      case Some(data) =>
+        val analysisService = new GlobalDevelopmentAnalysisService(data)
+        println("Starting Global Development Analysis:\n")
+        analysisService.analyzeLifeExpectancyQ1()
+        analysisService.analyzeHealthEducationQ2()
+        analysisService.analyzeForestAreaLossQ3()
+        println("\nAnalysis Complete.")
+      case None =>
+        println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
+    }
+  }
+
+  implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
+    def minMax: (Double, Double) = {
+      if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
+      var minVal = Double.MaxValue
+      var maxVal = Double.MinValue
+      self.foreach { x =>
+        if (x < minVal) minVal = x
+        if (x > maxVal) maxVal = x
+      }
+      (minVal, maxVal)
+    }
+  }
+}
+
