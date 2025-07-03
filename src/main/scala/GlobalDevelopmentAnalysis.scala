@@ -153,3 +153,118 @@ object GlobalDevelopmentAnalysis {
   }
 }
 
+class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
+
+  def analyzeLifeExpectancyQ1(): Unit = {
+    val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
+    if (lifeExpectancyData.nonEmpty) {
+      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
+    } else {
+      println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
+    }
+  }
+
+  def analyzeHealthEducationQ2(): Unit = {
+    if (data.isEmpty) {
+      println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
+      return
+    }
+
+    val lifeExpectancyValues = data.flatMap(_.lifeExpectancy)
+    val globalAvgLE = if (lifeExpectancyValues.nonEmpty) lifeExpectancyValues.sum / lifeExpectancyValues.size else 0.0
+
+    val childMortalityValues = data.flatMap(_.childMortality)
+    val globalAvgCM = if (childMortalityValues.nonEmpty) childMortalityValues.sum / childMortalityValues.size else 0.0
+
+    val schoolEnrollmentValues = data.flatMap(_.schoolEnrollment)
+    val globalAvgSE = if (schoolEnrollmentValues.nonEmpty) schoolEnrollmentValues.sum / schoolEnrollmentValues.size else 0.0
+
+    val hospitalBedsValues = data.flatMap(_.hospitalBeds)
+    val globalAvgHB = if (hospitalBedsValues.nonEmpty) hospitalBedsValues.sum / hospitalBedsValues.size else 0.0
+
+    val physiciansValues = data.flatMap(_.physicians)
+    val globalAvgPH = if (physiciansValues.nonEmpty) physiciansValues.sum / physiciansValues.size else 0.0
+
+
+    val imputedData = data.map { record =>
+      record.copy(
+        lifeExpectancy = record.lifeExpectancy.orElse(Some(globalAvgLE)),
+        childMortality = record.childMortality.orElse(Some(globalAvgCM)),
+        schoolEnrollment = record.schoolEnrollment.orElse(Some(globalAvgSE)),
+        hospitalBeds = record.hospitalBeds.orElse(Some(globalAvgHB)),
+        physicians = record.physicians.orElse(Some(globalAvgPH))
+      )
+    }
+
+    val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = imputedData
+      .groupBy(_.country)
+      .map { case (country, records) =>
+        val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
+        val avgCM = records.map(_.childMortality.get).sum / records.size.toDouble
+        val avgSE = records.map(_.schoolEnrollment.get).sum / records.size.toDouble
+        val avgHB = records.map(_.hospitalBeds.get).sum / records.size.toDouble
+        val avgPH = records.map(_.physicians.get).sum / records.size.toDouble
+        (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
+      }.to(MutableMap)
+
+    if (countryAverages.isEmpty) {
+      println("Q2: No country averages computed after imputation. Cannot compute min/max for normalization.")
+      return
+    }
+
+    val minMaxLE_avg = countryAverages.values.map(_._1).minMax
+    val minMaxCM_avg = countryAverages.values.map(_._2).minMax
+    val minMaxSE_avg = countryAverages.values.map(_._3).minMax
+    val minMaxHB_avg = countryAverages.values.map(_._4).minMax
+    val minMaxPH_avg = countryAverages.values.map(_._5).minMax
+
+    def normalize(value: Double, minVal: Double, maxVal: Double): Double = {
+      if (maxVal - minVal == 0) 0.0
+      else (value - minVal) / (maxVal - minVal)
+    }
+
+    val finalCountryScores = countryAverages
+      .map { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
+        val nLE = normalize(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
+        val nCM = 1 - normalize(avgCM, minMaxCM_avg._1, minMaxCM_avg._2)
+        val nSE = normalize(avgSE, minMaxSE_avg._1, minMaxSE_avg._2)
+        val nHB = normalize(avgHB, minMaxHB_avg._1, minMaxHB_avg._2)
+        val nPH = normalize(avgPH, minMaxPH_avg._1, minMaxPH_avg._2)
+        val compositeScore = nLE + nCM + nSE + nHB + nPH
+        (country, compositeScore)
+      }
+      .toList
+      .sortBy(-_._2)
+
+    if (finalCountryScores.nonEmpty) {
+      val bestCountry = finalCountryScores.head
+      println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
+    } else {
+      println("\nQ2: No composite scores calculated. Cannot determine best country.")
+    }
+  }
+
+  def analyzeForestAreaLossQ3(): Unit = {
+    val forestLoss = data
+      .filter(r => (r.year == 2000 || r.year == 2020))
+      .groupBy(_.country)
+      .collect {
+        case (country, records) if records.length == 2 =>
+          val area2000 = records.find(_.year == 2000).flatMap(_.forestArea)
+          val area2020 = records.find(_.year == 2020).flatMap(_.forestArea)
+          (area2000, area2020) match {
+            case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+            case _ => None
+          }
+      }
+      .flatten
+
+    forestLoss.maxByOption(_._2) match {
+      case Some((country, loss)) =>
+        println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
+      case None =>
+        println("Q3: Could not determine forest loss due to missing data or no valid countries.")
+    }
+  }
+}
