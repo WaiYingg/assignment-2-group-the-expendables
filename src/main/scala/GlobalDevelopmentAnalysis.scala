@@ -174,11 +174,19 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = data
       .groupBy(_.country)
       .map { case (country, records) =>
-        val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
-        val avgCM = records.map(_.childMortality.get).sum / records.size.toDouble
-        val avgSE = records.map(_.schoolEnrollment.get).sum / records.size.toDouble
-        val avgHB = records.map(_.hospitalBeds.get).sum / records.size.toDouble
-        val avgPH = records.map(_.physicians.get).sum / records.size.toDouble
+        val leValues = records.flatMap(_.lifeExpectancy)
+        val cmValues = records.flatMap(_.childMortality)
+        val seValues = records.flatMap(_.schoolEnrollment)
+        val hbValues = records.flatMap(_.hospitalBeds)
+        val phValues = records.flatMap(_.physicians)
+        
+        val avgLE = if (leValues.nonEmpty) leValues.sum / leValues.size else 0.0
+        val avgCM = if (cmValues.nonEmpty) cmValues.sum / cmValues.size else 0.0
+        val avgSE = if (seValues.nonEmpty) seValues.sum / seValues.size else 0.0
+        val avgHB = if (hbValues.nonEmpty) hbValues.sum / hbValues.size else 0.0
+        val avgPH = if (phValues.nonEmpty) phValues.sum / phValues.size else 0.0
+
+
         (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
       }.to(MutableMap)
 
