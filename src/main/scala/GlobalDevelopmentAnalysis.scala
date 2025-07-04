@@ -177,12 +177,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         val seValues = records.flatMap(_.schoolEnrollment)
         val hbValues = records.flatMap(_.hospitalBeds)
         val phValues = records.flatMap(_.physicians)
-        
-        val avgLE = if (leValues.nonEmpty) leValues.sum / leValues.size else 0.0
-        val avgCM = if (cmValues.nonEmpty) cmValues.sum / cmValues.size else 0.0
-        val avgSE = if (seValues.nonEmpty) seValues.sum / seValues.size else 0.0
-        val avgHB = if (hbValues.nonEmpty) hbValues.sum / hbValues.size else 0.0
-        val avgPH = if (phValues.nonEmpty) phValues.sum / phValues.size else 0.0
+
+        val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
+        val avgCM = if (cmValues.nonEmpty) Some(cmValues.sum / cmValues.size) else None
+        val avgSE = if (seValues.nonEmpty) Some(seValues.sum / seValues.size) else None
+        val avgHB = if (hbValues.nonEmpty) Some(hbValues.sum / hbValues.size) else None
+        val avgPH = if (phValues.nonEmpty) Some(phValues.sum / phValues.size) else None
 
 
         (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
