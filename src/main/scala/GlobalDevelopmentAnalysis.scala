@@ -195,12 +195,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
 
 
-    // Calculate min/max for normalization based on the computed averages
-    val minMaxLE_avg = countryAverages.values.map(_._1).minMax
-    val minMaxCM_avg = countryAverages.values.map(_._2).minMax
-    val minMaxSE_avg = countryAverages.values.map(_._3).minMax
-    val minMaxHB_avg = countryAverages.values.map(_._4).minMax
-    val minMaxPH_avg = countryAverages.values.map(_._5).minMax
+    val allLE_avg = countryAverages.values.flatMap(_._1)
+    val allCM_avg = countryAverages.values.flatMap(_._2)
+    val allSE_avg = countryAverages.values.flatMap(_._3)
+    val allHB_avg = countryAverages.values.flatMap(_._4)
+    val allPH_avg = countryAverages.values.flatMap(_._5)
+
 
 
     // Helper for normalization
