@@ -171,33 +171,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       return
     }
 
-    val lifeExpectancyValues = data.flatMap(_.lifeExpectancy)
-    val globalAvgLE = if (lifeExpectancyValues.nonEmpty) lifeExpectancyValues.sum / lifeExpectancyValues.size else 0.0
-
-    val childMortalityValues = data.flatMap(_.childMortality)
-    val globalAvgCM = if (childMortalityValues.nonEmpty) childMortalityValues.sum / childMortalityValues.size else 0.0
-
-    val schoolEnrollmentValues = data.flatMap(_.schoolEnrollment)
-    val globalAvgSE = if (schoolEnrollmentValues.nonEmpty) schoolEnrollmentValues.sum / schoolEnrollmentValues.size else 0.0
-
-    val hospitalBedsValues = data.flatMap(_.hospitalBeds)
-    val globalAvgHB = if (hospitalBedsValues.nonEmpty) hospitalBedsValues.sum / hospitalBedsValues.size else 0.0
-
-    val physiciansValues = data.flatMap(_.physicians)
-    val globalAvgPH = if (physiciansValues.nonEmpty) physiciansValues.sum / physiciansValues.size else 0.0
-
-
-    val imputedData = data.map { record =>
-      record.copy(
-        lifeExpectancy = record.lifeExpectancy.orElse(Some(globalAvgLE)),
-        childMortality = record.childMortality.orElse(Some(globalAvgCM)),
-        schoolEnrollment = record.schoolEnrollment.orElse(Some(globalAvgSE)),
-        hospitalBeds = record.hospitalBeds.orElse(Some(globalAvgHB)),
-        physicians = record.physicians.orElse(Some(globalAvgPH))
-      )
-    }
-
-    val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = imputedData
+    val countryAverages: MutableMap[String, (Double, Double, Double, Double, Double)] = data
       .groupBy(_.country)
       .map { case (country, records) =>
         val avgLE = records.map(_.lifeExpectancy.get).sum / records.size.toDouble
