@@ -191,7 +191,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       }.to(MutableMap)
 
     if (countryAverages.isEmpty) {
-      println("Q2: No country averages computed after imputation. Cannot compute min/max for normalization.")
+      println("Q2: No country averages computed. Cannot compute min/max for normalization.")
       return
     }
 
