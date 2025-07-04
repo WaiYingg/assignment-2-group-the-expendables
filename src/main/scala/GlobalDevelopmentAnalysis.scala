@@ -216,14 +216,24 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
     // Calculate composite scores and find the best country
     val finalCountryScores = countryAverages
-      .map { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
-        val nLE = normalize(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
-        val nCM = 1 - normalize(avgCM, minMaxCM_avg._1, minMaxCM_avg._2)
-        val nSE = normalize(avgSE, minMaxSE_avg._1, minMaxSE_avg._2)
-        val nHB = normalize(avgHB, minMaxHB_avg._1, minMaxHB_avg._2)
-        val nPH = normalize(avgPH, minMaxPH_avg._1, minMaxPH_avg._2)
-        val compositeScore = nLE + nCM + nSE + nHB + nPH
-        (country, compositeScore)
+      .flatMap { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
+        val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
+        val nCM = normalizeOption(avgCM, minMaxCM_avg._1, minMaxCM_avg._2, isNegative = true)
+        val nSE = normalizeOption(avgSE, minMaxSE_avg._1, minMaxSE_avg._2)
+        val nHB = normalizeOption(avgHB, minMaxHB_avg._1, minMaxHB_avg._2)
+        val nPH = normalizeOption(avgPH, minMaxPH_avg._1, minMaxPH_avg._2)
+
+
+        val compositeScore = for {
+          le <- nLE
+          cm <- nCM
+          se <- nSE
+          hb <- nHB
+          ph <- nPH
+        } yield le + cm + se + hb + ph
+
+
+        compositeScore.map(score => (country, score))
       }
       .toList
       .sortBy(-_._2)
