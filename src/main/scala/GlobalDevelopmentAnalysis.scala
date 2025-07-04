@@ -3,7 +3,6 @@ import java.io.{File, FileReader}
 import scala.collection.JavaConverters._
 import scala.collection.mutable.ArrayBuffer
 import scala.collection.mutable.{Map => MutableMap}
-
 import scala.util.{Try, Using, Success, Failure}
 import GlobalDevelopmentAnalysis._
 
@@ -120,7 +119,6 @@ class CSVProcessor(filePath: String) {
 object GlobalDevelopmentAnalysis {
 
   def main(args: Array[String]): Unit = {
-
     val path = System.getProperty("user.dir") + "\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
 
     val csvProcessor = new CSVProcessor(path)
@@ -190,22 +188,29 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         (country, (avgLE, avgCM, avgSE, avgHB, avgPH))
       }.to(MutableMap)
 
+
     if (countryAverages.isEmpty) {
       println("Q2: No country averages computed. Cannot compute min/max for normalization.")
       return
     }
 
+
+    // Calculate min/max for normalization based on the computed averages
     val minMaxLE_avg = countryAverages.values.map(_._1).minMax
     val minMaxCM_avg = countryAverages.values.map(_._2).minMax
     val minMaxSE_avg = countryAverages.values.map(_._3).minMax
     val minMaxHB_avg = countryAverages.values.map(_._4).minMax
     val minMaxPH_avg = countryAverages.values.map(_._5).minMax
 
+
+    // Helper for normalization
     def normalize(value: Double, minVal: Double, maxVal: Double): Double = {
       if (maxVal - minVal == 0) 0.0
       else (value - minVal) / (maxVal - minVal)
     }
 
+
+    // Calculate composite scores and find the best country
     val finalCountryScores = countryAverages
       .map { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
         val nLE = normalize(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
@@ -241,6 +246,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
           }
       }
       .flatten
+
 
     forestLoss.maxByOption(_._2) match {
       case Some((country, loss)) =>
