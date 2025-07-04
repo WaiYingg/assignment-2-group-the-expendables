@@ -202,6 +202,11 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val allPH_avg = countryAverages.values.flatMap(_._5)
 
 
+    val minMaxLE_avg = if (allLE_avg.nonEmpty) allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if (allCM_avg.nonEmpty) allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if (allSE_avg.nonEmpty) allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHB_avg = if (allHB_avg.nonEmpty) allHB_avg.minMax else (0.0, 0.0)
+    val minMaxPH_avg = if (allPH_avg.nonEmpty) allPH_avg.minMax else (0.0, 0.0)
 
     def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, isNegative: Boolean = false): Option[Double] = {
       value.map { v =>
@@ -213,8 +218,6 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       }
     }
 
-
-    // Calculate composite scores and find the best country
     val finalCountryScores = countryAverages
       .flatMap { case (country, (avgLE, avgCM, avgSE, avgHB, avgPH)) =>
         val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2)
@@ -245,6 +248,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
     }
   }
+
 
   def analyzeForestAreaLossQ3(): Unit = {
     val forestLoss = data
