@@ -142,9 +142,7 @@ object GlobalDevelopmentAnalysis {
 
 
   def main(args: Array[String]): Unit = {
-    // Define the CSV file path.
-    // This uses System.getProperty("user.dir") to construct a path relative to the project's root directory.
-    val path = System.getProperty("user.dir") + "\\src\\main\\resources\\Global_Development_Indicators_2000_2020.csv"
+    val path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
 
 
     val csvProcessor = new CSVProcessor(path)
