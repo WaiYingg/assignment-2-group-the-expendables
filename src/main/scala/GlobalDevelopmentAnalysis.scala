@@ -290,8 +290,16 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
 
     if (finalCountryScores.nonEmpty) {
-      val bestCountry = finalCountryScores.head
-      println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
+      println("\nQ2: Top 5 Best Health & Education (Normalized):")
+      finalCountryScores.take(5).foreach { case (country, score) =>
+        println(f"- ${country}: ${score}%.4f")
+      }
+
+
+      println("\nQ2: Top 5 Worst Health & Education (Normalized):")
+      finalCountryScores.takeRight(5).foreach { case (country, score) =>
+        println(f"- ${country}: ${score}%.4f")
+      }
     } else {
       println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
     }
