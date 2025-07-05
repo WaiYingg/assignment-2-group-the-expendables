@@ -38,3 +38,26 @@ case object NegativeIndicator extends Indicator {
 }
 
 
+// CSVProcessor class adapted for DevIndicator using opencsv and header indexing
+class CSVProcessor(filePath: String) {
+
+
+  // Regions to exclude during parsing. Defined here to ensure data is clean before analysis.
+  private val excludeRegions = Set(
+    "World", "Africa Eastern and Southern", "Africa Western and Central",
+    "East Asia & Pacific", "East Asia & Pacific (excluding high income)", "East Asia & Pacific (IDA & IBRD countries)",
+    "Europe & Central Asia", "Europe & Central Asia (excluding high income)", "Europe & Central Asia (IDA & IBRD countries)",
+    "European Union", "High income", "IDA & IBRD total", "IDA countries", "IDA total", "IDA blend", "IDA only",
+    "IBRD only", "Latin America & Caribbean", "Latin America & Caribbean (excluding high income)",
+    "Latin America & Caribbean (IDA & IBRD countries)", "Least developed countries: UN classification", "Low income",
+    "Lower middle income", "Middle East & North Africa", "Middle East & North Africa (excluding high income)",
+    "Middle East & North Africa (IDA & IBRD countries)", "North America", "OECD members", "Other small states",
+    "Pacific island small states", "Post-demographic dividend", "Pre-demographic dividend", "Small states",
+    "South Asia", "South Asia (IDA & IBRD countries)", "Sub-Saharan Africa", "Sub-Saharan Africa (excluding high income)",
+    "Sub-Saharan Africa (IDA & IBRD countries)", "Upper middle income", "Euro Area",
+    "Fragile and conflict affected situations", "Developing economies", "Heavily indebted poor countries (HIPC)"
+  )
+
+
+
+
