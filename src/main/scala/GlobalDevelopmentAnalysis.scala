@@ -8,7 +8,20 @@ import scala.collection.mutable.{Map => MutableMap} // Alias mutable.Map to Muta
 import scala.util.{Try, Using, Success, Failure}
 import GlobalDevelopmentAnalysis._ // Keep this for your RichDoubleCollection
 
-// Case class to represent Global Development Indicator data
+implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
+  def minMax: (Double, Double) = {
+    if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
+    var minVal = Double.MaxValue
+    var maxVal = Double.MinValue
+    self.foreach { x =>
+      if (x < minVal) minVal = x
+      if (x > maxVal) maxVal = x
+    }
+    (minVal, maxVal)
+  }
+}
+
+
 case class DevIndicator(
                          year: Int,
                          country: String,
