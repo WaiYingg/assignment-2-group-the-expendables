@@ -62,7 +62,7 @@ class CSVProcessor(filePath: String) {
   // Method to read CSV file and parse it into a list of DevIndicator instances
   def readCSV(): Option[List[DevIndicator]] = {
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
-      val rows = reader.readAll().asScala.toArray
+      val rows = reader.readAll().asScala.toList
 
 
       if (rows.isEmpty) {
