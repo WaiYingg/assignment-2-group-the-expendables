@@ -95,8 +95,8 @@ class CSVProcessor(filePath: String) {
 
 
       val dataBuffer = ArrayBuffer.empty[DevIndicator]
-      for (i <- 1 until rows.size) {
-        val cols = rows(i).map(_.trim)
+      rows.drop(1).foreach { colsArray =>
+        val cols = colsArray.map(_.trim)
 
 
         def getValue(index: Int): String =
