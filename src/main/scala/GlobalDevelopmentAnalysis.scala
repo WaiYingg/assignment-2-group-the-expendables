@@ -150,3 +150,34 @@ object GlobalDevelopmentAnalysis {
     }
   }
 
+
+  implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
+    def minMax: (Double, Double) = {
+      if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
+      var minVal = Double.MaxValue
+      var maxVal = Double.MinValue
+      self.foreach { x =>
+        if (x < minVal) minVal = x
+        if (x > maxVal) maxVal = x
+      }
+      (minVal, maxVal)
+    }
+  }
+}
+
+
+class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
+
+
+  def analyzeLifeExpectancyQ1(): Unit = {
+    val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
+    if (lifeExpectancyData.nonEmpty) {
+      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
+    } else {
+      println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
+    }
+  }
+
+
+  
