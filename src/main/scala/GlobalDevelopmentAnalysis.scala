@@ -268,6 +268,36 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 
+  def analyzeForestAreaLossQ3(): Unit = {
+    val forestLoss = data
+      .filter(r => (r.year == 2000 || r.year == 2020))
+      .groupBy(_.country)
+      .collect {
+        case (country, records) =>
+          val area2000 = records.find(.year == 2000).flatMap(.forestArea
+        )
+        val area2020 = records.find(.year == 2020
+        ).flatMap(.forestArea
+        )
+        (area2000, area2020) match {
+          case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+          case _ => None
+        }
+      }
+      .flatten
+
+
+    forestLoss.maxByOption(_._2) match {
+      case Some((country, loss)) =>
+        println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
+      case None =>
+        println("Q3: Could not determine forest loss due to missing data or no valid countries.")
+    }
+  }
+}
+
+
+
 
 
   
