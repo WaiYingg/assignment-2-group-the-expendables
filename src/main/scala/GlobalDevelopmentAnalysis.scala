@@ -211,4 +211,63 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       return
     }
 
+    val allLE_avg = countryAverages.values.flatMap(_._1)
+    val allCM_avg = countryAverages.values.flatMap(_._2)
+    val allSE_avg = countryAverages.values.flatMap(_._3)
+    val allHCI_avg = countryAverages.values.flatMap(_._4)
+    val allHDR_avg = countryAverages.values.flatMap(_._5)
+
+
+    val minMaxLE_avg = if (allLE_avg.nonEmpty) allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if (allCM_avg.nonEmpty) allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if (allSE_avg.nonEmpty) allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHCI_avg = if (allHCI_avg.nonEmpty) allHCI_avg.minMax else (0.0, 0.0)
+    val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
+
+
+    // --- MODIFIED normalizeOption function ---
+    def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, indicatorType: Indicator): Option[Double] = {
+      value.map { v =>
+        indicatorType.normalize(v, minVal, maxVal)
+      }
+    }
+    // --- END MODIFIED normalizeOption function ---
+
+
+    val finalCountryScores = countryAverages
+      .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
+        // --- MODIFIED CALLS TO normalizeOption ---
+        val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2, PositiveIndicator)
+        val nCM = normalizeOption(avgCM, minMaxCM_avg._1, minMaxCM_avg._2, NegativeIndicator) // Child mortality is a negative indicator
+        val nSE = normalizeOption(avgSE, minMaxSE_avg._1, minMaxSE_avg._2, PositiveIndicator)
+        val nHCI = normalizeOption(avgHCI, minMaxHCI_avg._1, minMaxHCI_avg._2, PositiveIndicator)
+        val nHDR = normalizeOption(avgHDR, minMaxHDR_avg._1, minMaxHDR_avg._2, PositiveIndicator)
+        // --- END MODIFIED CALLS ---
+
+
+        val compositeScore = for {
+          le <- nLE
+          cm <- nCM
+          se <- nSE
+          hci <- nHCI
+          hdr <- nHDR
+        } yield le + cm + se + hci + hdr
+
+
+        compositeScore.map(score => (country, score))
+      }
+      .toList
+      .sortBy(-_._2)
+
+
+    if (finalCountryScores.nonEmpty) {
+      val bestCountry = finalCountryScores.head
+      println(f"Q2: Best Health & Education (Normalized): ${bestCountry._1} with average score ${bestCountry._2}%.4f")
+    } else {
+      println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
+    }
+  }
+
+
+
   
