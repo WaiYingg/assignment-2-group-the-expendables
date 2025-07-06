@@ -37,6 +37,7 @@ case object NegativeIndicator extends Indicator {
   }
 }
 
+
 class CSVProcessor(filePath: String) {
 
 
@@ -178,6 +179,8 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
     }
   }
+
+
   def analyzeHealthEducationQ2(): Unit = {
     if (data.isEmpty) {
       println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
@@ -210,6 +213,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       println("Q2: No country averages computed. Cannot compute min/max for normalization.")
       return
     }
+
 
     val allLE_avg = countryAverages.values.flatMap(_._1)
     val allCM_avg = countryAverages.values.flatMap(_._2)
@@ -268,17 +272,15 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 
+
   def analyzeForestAreaLossQ3(): Unit = {
     val forestLoss = data
       .filter(r => (r.year == 2000 || r.year == 2020))
       .groupBy(_.country)
       .collect {
         case (country, records) =>
-          val area2000 = records.find(.year == 2000).flatMap(.forestArea
-        )
-        val area2020 = records.find(.year == 2020
-        ).flatMap(.forestArea
-        )
+          val area2000 = records.find(.year == 2000).flatMap(.forestArea)
+        val area2020 = records.find(.year == 2020).flatMap(.forestArea)
         (area2000, area2020) match {
           case (Some(a0), Some(a1)) => Some((country, a0 - a1))
           case _ => None
@@ -295,9 +297,3 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 }
-
-
-
-
-
-  
