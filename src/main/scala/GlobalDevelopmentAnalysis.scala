@@ -124,3 +124,29 @@ class CSVProcessor(filePath: String) {
     }
   }
 }
+
+
+object GlobalDevelopmentAnalysis {
+
+
+  def main(args: Array[String]): Unit = {
+    val path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
+
+
+    val csvProcessor = new CSVProcessor(path)
+    val dataOption = csvProcessor.readCSV()
+
+
+    dataOption match {
+      case Some(data) =>
+        val analysisService = new GlobalDevelopmentAnalysisService(data)
+        println("Starting Global Development Analysis:\n")
+        analysisService.analyzeLifeExpectancyQ1()
+        analysisService.analyzeHealthEducationQ2()
+        analysisService.analyzeForestAreaLossQ3()
+        println("\nAnalysis Complete.")
+      case None =>
+        println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
+    }
+  }
+
