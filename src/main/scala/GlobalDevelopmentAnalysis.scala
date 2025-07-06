@@ -37,3 +37,90 @@ case object NegativeIndicator extends Indicator {
   }
 }
 
+class CSVProcessor(filePath: String) {
+
+
+  def readCSV(): Option[List[DevIndicator]] = {
+    Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
+      val rows = reader.readAll().asScala.toList
+
+
+      if (rows.isEmpty) {
+        println(s"CSV file at $filePath is empty or contains no data rows.")
+        return Some(List.empty[DevIndicator])
+      }
+
+
+      val header = rows.head.map(_.trim)
+
+
+      val indices: MutableMap[String, Int] = MutableMap(
+        "year" -> header.indexOf("year"),
+        "country" -> header.indexOf("country_name"),
+        "lifeExpectancy" -> header.indexOf("life_expectancy"),
+        "childMortality" -> header.indexOf("child_mortality"),
+        "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
+        "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
+        "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
+        "forestArea" -> header.indexOf("forest_area_pct")
+      )
+
+
+      val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
+      if (missingHeaders.nonEmpty) {
+        throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
+      }
+
+
+      val dataBuffer = ArrayBuffer.empty[DevIndicator]
+
+
+      val totalRowsToDrop = 1010
+
+
+      rows.drop(totalRowsToDrop).foreach { colsArray =>
+        val cols = colsArray.map(_.trim)
+
+
+        def getValue(index: Int): String =
+          if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
+
+
+        val country = getValue(indices("country"))
+
+
+        if (country.nonEmpty) {
+          val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+
+
+          if (year > 0) {
+            val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
+            val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
+            val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
+            val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
+            val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
+            val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+
+
+            dataBuffer += DevIndicator(
+              year,
+              country,
+              lifeExpectancy,
+              childMortality,
+              schoolEnrollment,
+              healthcareCapacityIndex,
+              healthDevelopmentRatio,
+              forestArea
+            )
+          }
+        }
+      }
+      dataBuffer.toList
+    } match {
+      case Success(records) => Some(records)
+      case Failure(ex) =>
+        println("An error occurred during CSV file processing: " + ex.getMessage)
+        None
+    }
+  }
+}
