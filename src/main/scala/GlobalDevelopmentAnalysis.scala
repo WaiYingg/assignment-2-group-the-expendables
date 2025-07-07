@@ -191,7 +191,8 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
   def analyzeHealthEducationQ2(): Unit = {
     if (data.isEmpty) {
-      println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
+      println("  No valid country data found for analysis. Cannot compute composite scores.")
+      println("---------------------------------------------------\n")
       return
     }
 
