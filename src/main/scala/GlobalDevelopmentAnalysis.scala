@@ -118,7 +118,7 @@ class CSVProcessor(filePath: String) {
     } match {
       case Success(records) => Some(records)
       case Failure(ex) =>
-        println("An error occurred during CSV file processing: " + ex.getMessage)
+        println(s"An error occurred during CSV file processing: ${ex.getMessage}")
         None
     }
   }
