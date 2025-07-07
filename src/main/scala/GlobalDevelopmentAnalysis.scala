@@ -197,7 +197,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
 
 
-    val countryAverages: MutableMap[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
+    val countryAverages: Map[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
       .groupBy(_.country)
       .map { case (country, records) =>
         val leValues = records.flatMap(_.lifeExpectancy)
