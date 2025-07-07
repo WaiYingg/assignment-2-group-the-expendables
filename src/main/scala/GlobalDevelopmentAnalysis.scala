@@ -52,7 +52,7 @@ class CSVProcessor(filePath: String) {
       }
 
 
-      val header = rows.head.map(_.trim)
+      val header = allRows.head.map(_.trim)
 
 
       val indices: MutableMap[String, Int] = MutableMap(
