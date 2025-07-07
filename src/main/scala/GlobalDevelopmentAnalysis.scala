@@ -114,7 +114,7 @@ class CSVProcessor(filePath: String) {
           }
         }
       }
-      dataBuffer.toList
+      dataBuilder.result() 
     } match {
       case Success(records) => Some(records)
       case Failure(ex) =>
