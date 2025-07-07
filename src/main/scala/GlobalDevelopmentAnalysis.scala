@@ -46,7 +46,7 @@ class CSVProcessor(filePath: String) {
       val allRows = reader.readAll().asScala.toList
 
 
-      if (rows.isEmpty) {
+      if (allRows.isEmpty) {
         println(s"CSV file at $filePath is empty or contains no data rows.")
         return Some(List.empty[DevIndicator])
       }
