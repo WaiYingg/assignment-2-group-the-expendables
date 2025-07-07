@@ -151,15 +151,17 @@ object GlobalDevelopmentAnalysis {
 
 
   implicit class RichDoubleCollection(val self: Iterable[Double]) extends AnyVal {
-    def minMax: (Double, Double) = {
-      if (self.isEmpty) throw new NoSuchElementException("Empty collection for minMax")
-      var minVal = Double.MaxValue
-      var maxVal = Double.MinValue
-      self.foreach { x =>
-        if (x < minVal) minVal = x
-        if (x > maxVal) maxVal = x
+    def minMaxOption: Option[(Double, Double)] = {
+      if (self.isEmpty) None
+      else {
+        var minVal = Double.MaxValue
+        var maxVal = Double.MinValue
+        self.foreach { x =>
+          if (x < minVal) minVal = x
+          if (x > maxVal) maxVal = x
+        }
+        Some((minVal, maxVal))
       }
-      (minVal, maxVal)
     }
   }
 }
