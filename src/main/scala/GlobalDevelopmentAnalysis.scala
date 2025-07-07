@@ -55,7 +55,7 @@ class CSVProcessor(filePath: String) {
       val header = allRows.head.map(_.trim)
 
 
-      val indices: MutableMap[String, Int] = MutableMap(
+      val indices: Map[String, Int] = Map(
         "year" -> header.indexOf("year"),
         "country" -> header.indexOf("country_name"),
         "lifeExpectancy" -> header.indexOf("life_expectancy"),
