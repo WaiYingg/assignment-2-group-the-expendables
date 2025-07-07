@@ -215,8 +215,8 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         val avgHDR = if (hdrValues.nonEmpty) Some(hdrValues.sum / hdrValues.size) else None
 
 
-        (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
-      }.to(MutableMap)
+          (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
+      }
 
 
     if (countryAverages.isEmpty) {
