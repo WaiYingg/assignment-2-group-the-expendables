@@ -101,7 +101,7 @@ class CSVProcessor(filePath: String) {
             val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
 
 
-            dataBuffer += DevIndicator(
+            dataBuilder += DevIndicator(
               year,
               country,
               lifeExpectancy,
