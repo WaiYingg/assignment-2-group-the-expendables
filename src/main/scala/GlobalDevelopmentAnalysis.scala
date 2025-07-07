@@ -77,8 +77,7 @@ class CSVProcessor(filePath: String) {
 
       val totalRowsToDrop = 1010
 
-
-      rows.drop(totalRowsToDrop).foreach { colsArray =>
+      allRows.drop(totalRowsToDrop).foreach { colsArray =>
         val cols = colsArray.map(_.trim)
 
 
