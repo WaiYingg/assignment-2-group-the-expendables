@@ -73,8 +73,7 @@ class CSVProcessor(filePath: String) {
       }
 
 
-      val dataBuffer = ArrayBuffer.empty[DevIndicator]
-
+      val dataBuilder = List.newBuilder[DevIndicator]
 
       val totalRowsToDrop = 1010
 
