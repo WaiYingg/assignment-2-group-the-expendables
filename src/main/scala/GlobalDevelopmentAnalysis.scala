@@ -173,8 +173,16 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
   def analyzeLifeExpectancyQ1(): Unit = {
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
     if (lifeExpectancyData.nonEmpty) {
-      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
-      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year})")
+      lifeExpectancyData.maxByOption(_.lifeExpectancy) match {
+        case Some(bestLife) =>
+          println(f"  Highest Life Expectancy:")
+          println(f"    Country: ${bestLife.country}")
+          println(f"    Year: ${bestLife.year}")
+          // FIX: Apply formatting inside map for Option[Double]
+          println(f"    Life Expectancy: ${bestLife.lifeExpectancy.map(v => f"$v%.2f").getOrElse("N/A")}")
+        case None =>
+          println("  No valid life expectancy data found after filtering.")
+      }
     } else {
       println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
     }
