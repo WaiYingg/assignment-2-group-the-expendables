@@ -184,7 +184,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
           println("  No valid life expectancy data found after filtering.")
       }
     } else {
-      println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
+      println("  Could not determine highest life expectancy due to missing data or no valid countries.")
     }
   }
 
