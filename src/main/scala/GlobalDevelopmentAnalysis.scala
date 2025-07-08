@@ -241,11 +241,10 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
 
 
-    def normalizeOption(value: Option[Double], minMaxOpt: Option[(Double, Double)], indicatorType: Indicator): Option[Double] = {
-      for {
-        v <- value
-        (minVal, maxVal) <- minMaxOpt
-      } yield indicatorType.normalize(v, minVal, maxVal)
+    def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, indicatorType: Indicator): Option[Double] = {
+      value.map { v =>
+        indicatorType.normalize(v, minVal, maxVal)
+      }
     }
 
 
