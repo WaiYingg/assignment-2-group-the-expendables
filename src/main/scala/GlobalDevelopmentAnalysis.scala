@@ -304,8 +304,10 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       .groupBy(_.country)
       .collect {
         case (country, records) =>
-          val area2000 = records.find(_.year == 2000).flatMap(_.forestArea)
-          val area2020 = records.find(_.year == 2020).flatMap(_.forestArea)
+
+
+          val area2000 = records.find(_.year.contains(2000)).flatMap(_.forestArea)
+          val area2020 = records.find(_.year.contains(2020)).flatMap(_.forestArea)
           (area2000, area2020) match {
             case (Some(a0), Some(a1)) => Some((country, a0 - a1))
             case _ => None
