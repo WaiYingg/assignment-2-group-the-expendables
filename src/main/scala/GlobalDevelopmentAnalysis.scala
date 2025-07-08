@@ -250,11 +250,13 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
     val finalCountryScores = countryAverages
       .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
-        val nLE = normalizeOption(avgLE, minMaxLE_avg_opt, PositiveIndicator)
-        val nCM = normalizeOption(avgCM, minMaxCM_avg_opt, NegativeIndicator)
-        val nSE = normalizeOption(avgSE, minMaxSE_avg_opt, PositiveIndicator)
-        val nHCI = normalizeOption(avgHCI, minMaxHCI_avg_opt, PositiveIndicator)
-        val nHDR = normalizeOption(avgHDR, minMaxHDR_avg_opt, PositiveIndicator)
+
+
+        val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2, PositiveIndicator)
+        val nCM = normalizeOption(avgCM, minMaxCM_avg._1, minMaxCM_avg._2, NegativeIndicator)
+        val nSE = normalizeOption(avgSE, minMaxSE_avg._1, minMaxSE_avg._2, PositiveIndicator)
+        val nHCI = normalizeOption(avgHCI, minMaxHCI_avg._1, minMaxHCI_avg._2, PositiveIndicator)
+        val nHDR = normalizeOption(avgHDR, minMaxHDR_avg._1, minMaxHDR_avg._2, PositiveIndicator)
 
 
         val compositeScore = for {
