@@ -49,7 +49,8 @@ class CSVProcessor(filePath: String) {
 
 
 
-      if (allRows.isEmpty) {
+
+      if (rows.isEmpty) {
         println(s"CSV file at $filePath is empty or contains no data rows.")
         List.empty[DevIndicator]
       } else {
