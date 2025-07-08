@@ -222,8 +222,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
 
     if (countryAverages.isEmpty) {
-      println("  No country averages computed. Cannot compute min/max for normalization.")
-      println("---------------------------------------------------\n")
+      println("Q2: No country averages computed. Cannot compute min/max for normalization.")
       return
     }
 
