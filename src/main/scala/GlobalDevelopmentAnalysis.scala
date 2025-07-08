@@ -45,7 +45,8 @@ class CSVProcessor(filePath: String) {
   
   def readCSV(): Option[List[DevIndicator]] = {
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
-      val allRows = reader.readAll().asScala.toList
+      val rows = reader.readAll().asScala.toList
+
 
 
       if (allRows.isEmpty) {
