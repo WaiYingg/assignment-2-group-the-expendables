@@ -8,7 +8,7 @@ import GlobalDevelopmentAnalysis._
 
 
 case class DevIndicator(
-                         year: Int,
+                         year: Option[Int],
                          country: String,
                          lifeExpectancy: Option[Double],
                          childMortality: Option[Double],
