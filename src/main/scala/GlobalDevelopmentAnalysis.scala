@@ -51,9 +51,9 @@ class CSVProcessor(filePath: String) {
 
       if (allRows.isEmpty) {
         println(s"CSV file at $filePath is empty or contains no data rows.")
-        return Some(List.empty[DevIndicator])
-      }
-
+        List.empty[DevIndicator]
+      } else {
+        val header = rows.head.map(_.trim)
 
       val header = allRows.head.map(_.trim)
 
