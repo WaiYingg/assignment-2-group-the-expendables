@@ -300,7 +300,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
   def analyzeForestAreaLossQ3(): Unit = {
     println("\n--- Q3: Forest Area Loss Analysis ---")
     val forestLoss = data
-      .filter(r => (r.year == 2000 || r.year == 2020))
+      .filter(r => r.year.contains(2000) || r.year.contains(2020))
       .groupBy(_.country)
       .collect {
         case (country, records) =>
