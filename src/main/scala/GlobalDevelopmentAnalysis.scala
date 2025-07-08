@@ -274,16 +274,22 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       .sortBy(-_._2)
 
 
-    if (finalCountryScores.nonEmpty) {
-      val bestCountry = finalCountryScores.head
-      println(f"  Best Health & Education (Normalized):")
-      println(f"    Country: ${bestCountry._1}")
-      println(f"    Composite Score: ${bestCountry._2}%.4f")
-      println(f"    Normalized Life Expectancy: ${bestCountry._3.map(v => f"$v%.4f").getOrElse("N/A")}")
-      println(f"    Normalized Child Mortality: ${bestCountry._4.map(v => f"$v%.4f").getOrElse("N/A")}")
-      println(f"    Normalized School Enrollment: ${bestCountry._5.map(v => f"$v%.4f").getOrElse("N/A")}")
-      println(f"    Normalized Healthcare Capacity Index: ${bestCountry._6.map(v => f"$v%.4f").getOrElse("N/A")}")
-      println(f"    Normalized Health Development Ratio: ${bestCountry._7.map(v => f"$v%.4f").getOrElse("N/A")}")
+    if (finalCountryScoresWithNormalizedValues.nonEmpty) {
+      val bestCountryData = finalCountryScoresWithNormalizedValues.head
+      val countryName = bestCountryData._1
+      val compositeScore = bestCountryData._2
+      val (nLE, nCM, nSE, nHCI, nHDR) = bestCountryData._3
+
+
+      println(f"Q2: Best Health & Education (Normalized): $countryName with average score $compositeScore%.4f")
+      println(f"    Normalized Values:")
+      println(f"        Life Expectancy: ${nLE.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Child Mortality: ${nCM.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        School Enrollment: ${nSE.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Healthcare Capacity Index: ${nHCI.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Health Development Ratio: ${nHDR.map(v => f"$v%.4f").getOrElse("N/A")}")
+
+
     } else {
       println("\n  No composite scores calculated. This could be due to missing data for all indicators across all countries.")
     }
