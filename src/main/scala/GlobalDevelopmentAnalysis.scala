@@ -268,9 +268,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         } yield le + cm + se + hci + hdr
 
 
-        compositeScore.map { score =>
-          (country, score, nLE, nCM, nSE, nHCI, nHDR)
-        }
+        compositeScore.map(score => (country, score, (nLE, nCM, nSE, nHCI, nHDR)))
       }
       .toList
       .sortBy(-_._2)
