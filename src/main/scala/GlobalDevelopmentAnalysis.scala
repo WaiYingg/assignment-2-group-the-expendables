@@ -41,8 +41,6 @@ case object NegativeIndicator extends Indicator {
 class CSVProcessor(filePath: String) {
 
 
-  val totalRowsToDrop = 1010 
-  
   def readCSV(): Option[List[DevIndicator]] = {
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
       val rows = reader.readAll().asScala.toList
@@ -56,72 +54,80 @@ class CSVProcessor(filePath: String) {
       } else {
         val header = rows.head.map(_.trim)
 
-      val header = allRows.head.map(_.trim)
+
+        val indices: MutableMap[String, Int] = MutableMap(
+          "year" -> header.indexOf("year"),
+          "country" -> header.indexOf("country_name"),
+          "lifeExpectancy" -> header.indexOf("life_expectancy"),
+          "childMortality" -> header.indexOf("child_mortality"),
+          "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
+          "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
+          "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
+          "forestArea" -> header.indexOf("forest_area_pct")
+        )
 
 
-      val indices: Map[String, Int] = Map(
-        "year" -> header.indexOf("year"),
-        "country" -> header.indexOf("country_name"),
-        "lifeExpectancy" -> header.indexOf("life_expectancy"),
-        "childMortality" -> header.indexOf("child_mortality"),
-        "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
-        "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
-        "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
-        "forestArea" -> header.indexOf("forest_area_pct")
-      )
+        val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
+        if (missingHeaders.nonEmpty) {
+          throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
+        }
 
 
-      val missingHeaders = indices.filter { case (_, index) => index == -1 }.keys
-      if (missingHeaders.nonEmpty) {
-        throw new IllegalArgumentException(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
-      }
+        val dataBuffer = ArrayBuffer.empty[DevIndicator]
 
 
-      val dataBuilder = List.newBuilder[DevIndicator]
+        val totalRowsToDrop = 1010
 
 
-      allRows.drop(totalRowsToDrop).foreach { colsArray =>
-        val cols = colsArray.map(_.trim)
+        val dataRows = if (rows.size > totalRowsToDrop) rows.drop(totalRowsToDrop) else List.empty[Array[String]]
 
 
-        def getValue(index: Int): String =
-          if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
+        dataRows.foreach { colsArray =>
+          val cols = colsArray.map(_.trim)
 
 
-        val country = getValue(indices("country"))
+          def getValue(index: Int): String =
+            if (index >= 0 && index < cols.length && cols(index).nonEmpty) cols(index) else ""
 
 
-        if (country.nonEmpty) {
-          val year = Try(getValue(indices("year")).toInt).getOrElse(0)
+          val country = getValue(indices("country"))
 
 
-          if (year > 0) { 
-            val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
-            val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
-            val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
-            val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
-            val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
-            val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+          if (country.nonEmpty) {
+            val year = Try(getValue(indices("year")).toInt).toOption
 
 
-            dataBuilder += DevIndicator(
-              year,
-              country,
-              lifeExpectancy,
-              childMortality,
-              schoolEnrollment,
-              healthcareCapacityIndex,
-              healthDevelopmentRatio,
-              forestArea
-            )
+            if (year.isDefined) {
+              val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
+              val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
+              val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
+              val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
+              val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
+              val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+
+
+              dataBuffer += DevIndicator(
+                year,
+                country,
+                lifeExpectancy,
+                childMortality,
+                schoolEnrollment,
+                healthcareCapacityIndex,
+                healthDevelopmentRatio,
+                forestArea
+              )
+            } else {
+
+
+            }
           }
         }
+        dataBuffer.toList
       }
-      dataBuilder.result() 
     } match {
       case Success(records) => Some(records)
       case Failure(ex) =>
-        println(s"An error occurred during CSV file processing: ${ex.getMessage}")
+        println("An error occurred during CSV file processing: " + ex.getMessage)
         None
     }
   }
@@ -172,28 +178,17 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
 
   def analyzeLifeExpectancyQ1(): Unit = {
-    println("\n--- Q1: Life Expectancy Analysis ---")
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
     if (lifeExpectancyData.nonEmpty) {
-      lifeExpectancyData.maxByOption(_.lifeExpectancy) match {
-        case Some(bestLife) =>
-          println(f"  Highest Life Expectancy:")
-          println(f"    Country: ${bestLife.country}")
-          println(f"    Year: ${bestLife.year}")
-          // FIX: Apply formatting inside map for Option[Double]
-          println(f"    Life Expectancy: ${bestLife.lifeExpectancy.map(v => f"$v%.2f").getOrElse("N/A")}")
-        case None =>
-          println("  No valid life expectancy data found after filtering.")
-      }
+      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year.map(_.toString).getOrElse("N/A")})")
     } else {
-      println("  Could not determine highest life expectancy due to missing data or no valid countries.")
+      println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
     }
-    println("-------------------------------------\n")
   }
 
 
   def analyzeHealthEducationQ2(): Unit = {
-    println("\n--- Q2: Health & Education Composite Analysis ---")
     if (data.isEmpty) {
       println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
       return
@@ -210,14 +205,14 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
         val hdrValues = records.flatMap(_.healthDevelopmentRatio)
 
 
-          val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
-          val avgCM = if (cmValues.nonEmpty) Some(cmValues.sum / cmValues.size) else None
-          val avgSE = if (seValues.nonEmpty) Some(seValues.sum / seValues.size) else None
-          val avgHCI = if (hciValues.nonEmpty) Some(hciValues.sum / hciValues.size) else None
-          val avgHDR = if (hdrValues.nonEmpty) Some(hdrValues.sum / hdrValues.size) else None
+        val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
+        val avgCM = if (cmValues.nonEmpty) Some(cmValues.sum / cmValues.size) else None
+        val avgSE = if (seValues.nonEmpty) Some(seValues.sum / seValues.size) else None
+        val avgHCI = if (hciValues.nonEmpty) Some(hciValues.sum / hciValues.size) else None
+        val avgHDR = if (hdrValues.nonEmpty) Some(hdrValues.sum / hdrValues.size) else None
 
 
-          (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
+        (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
       }
 
 
@@ -248,7 +243,7 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
 
 
-    val finalCountryScores = countryAverages
+    val finalCountryScoresWithNormalizedValues: List[(String, Double, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double]))] = countryAverages
       .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
 
 
@@ -291,14 +286,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
 
     } else {
-      println("\n  No composite scores calculated. This could be due to missing data for all indicators across all countries.")
+      println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
     }
-    println("---------------------------------------------------\n")
   }
 
 
   def analyzeForestAreaLossQ3(): Unit = {
-    println("\n--- Q3: Forest Area Loss Analysis ---")
     val forestLoss = data
       .filter(r => r.year.contains(2000) || r.year.contains(2020))
       .groupBy(_.country)
@@ -318,13 +311,9 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
     forestLoss.maxByOption(_._2) match {
       case Some((country, loss)) =>
-        println(f"  Highest Forest Loss:")
-        println(f"    Country: $country")
-        // FIX: Apply formatting inside map for Option[Double]
-        println(f"    Loss: ${Some(loss).map(v => f"$v%.2f").getOrElse("N/A")}%") // Added % sign to output, removed if it's meant to be literally "%.2f%%"
+        println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
       case None =>
-        println("  Could not determine forest loss due to missing data or no valid countries.")
+        println("Q3: Could not determine forest loss due to missing data or no valid countries.")
     }
-    println("-------------------------------------\n")
   }
 }
