@@ -234,11 +234,11 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     val allHDR_avg = countryAverages.values.flatMap(_._5)
 
 
-    val minMaxLE_avg_opt = allLE_avg.minMaxOption
-    val minMaxCM_avg_opt = allCM_avg.minMaxOption
-    val minMaxSE_avg_opt = allSE_avg.minMaxOption
-    val minMaxHCI_avg_opt = allHCI_avg.minMaxOption
-    val minMaxHDR_avg_opt = allHDR_avg.minMaxOption
+    val minMaxLE_avg = if (allLE_avg.nonEmpty) allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if (allCM_avg.nonEmpty) allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if (allSE_avg.nonEmpty) allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHCI_avg = if (allHCI_avg.nonEmpty) allHCI_avg.minMax else (0.0, 0.0)
+    val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
 
 
     def normalizeOption(value: Option[Double], minMaxOpt: Option[(Double, Double)], indicatorType: Indicator): Option[Double] = {
