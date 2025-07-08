@@ -202,13 +202,12 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
 
     val countryAverages: Map[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
       .groupBy(_.country)
-      .collect {
-        case (country, records) =>
-          val leValues = records.flatMap(_.lifeExpectancy)
-          val cmValues = records.flatMap(_.childMortality)
-          val seValues = records.flatMap(_.schoolEnrollment)
-          val hciValues = records.flatMap(_.healthcareCapacityIndex)
-          val hdrValues = records.flatMap(_.healthDevelopmentRatio)
+      .map { case (country, records) =>
+        val leValues = records.flatMap(_.lifeExpectancy)
+        val cmValues = records.flatMap(_.childMortality)
+        val seValues = records.flatMap(_.schoolEnrollment)
+        val hciValues = records.flatMap(_.healthcareCapacityIndex)
+        val hdrValues = records.flatMap(_.healthDevelopmentRatio)
 
 
           val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
