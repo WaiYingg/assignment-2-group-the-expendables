@@ -239,3 +239,80 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
       }
     }
 
+
+    val finalCountryScoresWithNormalizedValues: List[(String, Double, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double]))] = countryAverages
+      .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
+
+
+        val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2, PositiveIndicator)
+        val nCM = normalizeOption(avgCM, minMaxCM_avg._1, minMaxCM_avg._2, NegativeIndicator)
+        val nSE = normalizeOption(avgSE, minMaxSE_avg._1, minMaxSE_avg._2, PositiveIndicator)
+        val nHCI = normalizeOption(avgHCI, minMaxHCI_avg._1, minMaxHCI_avg._2, PositiveIndicator)
+        val nHDR = normalizeOption(avgHDR, minMaxHDR_avg._1, minMaxHDR_avg._2, PositiveIndicator)
+
+
+        val compositeScore = for {
+          le <- nLE
+          cm <- nCM
+          se <- nSE
+          hci <- nHCI
+          hdr <- nHDR
+        } yield le + cm + se + hci + hdr
+
+
+        compositeScore.map(score => (country, score, (nLE, nCM, nSE, nHCI, nHDR)))
+      }
+      .toList
+      .sortBy(-_._2)
+
+
+    if (finalCountryScoresWithNormalizedValues.nonEmpty) {
+      val bestCountryData = finalCountryScoresWithNormalizedValues.head
+      val countryName = bestCountryData._1
+      val compositeScore = bestCountryData._2
+      val (nLE, nCM, nSE, nHCI, nHDR) = bestCountryData._3
+
+
+      println(f"Q2: Best Health & Education (Normalized): $countryName with average score $compositeScore%.4f")
+      println(f"    Normalized Values:")
+      println(f"        Life Expectancy: ${nLE.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Child Mortality: ${nCM.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        School Enrollment: ${nSE.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Healthcare Capacity Index: ${nHCI.map(v => f"$v%.4f").getOrElse("N/A")}")
+      println(f"        Health Development Ratio: ${nHDR.map(v => f"$v%.4f").getOrElse("N/A")}")
+
+
+    } else {
+      println("\nQ2: No composite scores calculated. This could be due to missing data for all indicators across all countries.")
+    }
+  }
+
+
+  def analyzeForestAreaLossQ3(): Unit = {
+    val forestLoss = data
+      .filter(r => r.year.contains(2000) || r.year.contains(2020))
+      .groupBy(_.country)
+      .collect {
+        case (country, records) =>
+
+
+          val area2000 = records.find(_.year.contains(2000)).flatMap(_.forestArea)
+          val area2020 = records.find(_.year.contains(2020)).flatMap(_.forestArea)
+          (area2000, area2020) match {
+            case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+            case _ => None
+          }
+      }
+      .flatten
+
+
+    forestLoss.maxByOption(_._2) match {
+      case Some((country, loss)) =>
+        println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
+      case None =>
+        println("Q3: Could not determine forest loss due to missing data or no valid countries.")
+    }
+  }
+}
+
+
