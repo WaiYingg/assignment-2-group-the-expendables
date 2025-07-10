@@ -187,3 +187,89 @@ object GlobalDevelopmentAnalysis:
       case None =>
         println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
 
+
+class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
+
+
+  def analyzeLifeExpectancyQ1(): Unit =
+    val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
+    if lifeExpectancyData.nonEmpty then
+      val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+      println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year.map(_.toString).getOrElse("N/A")})")
+    else
+      println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
+
+
+  def analyzeHealthEducationQ2(): Unit =
+    if data.isEmpty then
+      println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
+      return
+
+
+    val countryAverages: Map[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
+      .groupBy(_.country)
+      .map { case (country, records) =>
+        val leValues = records.flatMap(_.lifeExpectancy)
+        val cmValues = records.flatMap(_.childMortality)
+        val seValues = records.flatMap(_.schoolEnrollment)
+        val hciValues = records.flatMap(_.healthcareCapacityIndex)
+        val hdrValues = records.flatMap(_.healthDevelopmentRatio)
+
+
+        val avgLE = if leValues.nonEmpty then Some(leValues.sum / leValues.size) else None
+        val avgCM = if cmValues.nonEmpty then Some(cmValues.sum / cmValues.size) else None
+        val avgSE = if seValues.nonEmpty then Some(seValues.sum / seValues.size) else None
+        val avgHCI = if hciValues.nonEmpty then Some(hciValues.sum / hciValues.size) else None
+        val avgHDR = if hdrValues.nonEmpty then Some(hdrValues.sum / hdrValues.size) else None
+
+
+        (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
+      }
+
+
+    if countryAverages.isEmpty then
+      println("Q2: No country averages computed. Cannot compute min/max for normalization.")
+      return
+
+
+    val allLE_avg = countryAverages.values.flatMap(_._1)
+    val allCM_avg = countryAverages.values.flatMap(_._2)
+    val allSE_avg = countryAverages.values.flatMap(_._3)
+    val allHCI_avg = countryAverages.values.flatMap(_._4)
+    val allHDR_avg = countryAverages.values.flatMap(_._5)
+
+
+    val minMaxLE_avg = if allLE_avg.nonEmpty then allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if allCM_avg.nonEmpty then allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if allSE_avg.nonEmpty then allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHCI_avg = if allHCI_avg.nonEmpty then allHCI_avg.minMax else (0.0, 0.0)
+    val minMaxHDR_avg = if allHDR_avg.nonEmpty then allHDR_avg.minMax else (0.0, 0.0)
+
+
+    def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, indicatorType: Indicator): Option[Double] =
+      value.map { v =>
+        indicatorType.normalize(v, minVal, maxVal)
+      }
+
+
+  def analyzeForestAreaLossQ3(): Unit =
+    val forestLoss = data
+      .filter(r => r.year.contains(2000) || r.year.contains(2020))
+      .groupBy(_.country)
+      .collect {
+        case (country, records) =>
+          val area2000 = records.find(_.year.contains(2000)).flatMap(_.forestArea)
+          val area2020 = records.find(_.year.contains(2020)).flatMap(_.forestArea)
+          (area2000, area2020) match
+            case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+            case _ => None
+      }
+      .flatten
+
+
+    forestLoss.maxByOption(_._2) match
+      case Some((country, loss)) =>
+        println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
+      case None =>
+        println("Q3: Could not determine forest loss due to missing data or no valid countries.")
+
