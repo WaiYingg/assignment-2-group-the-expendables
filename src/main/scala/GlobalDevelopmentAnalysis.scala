@@ -17,3 +17,14 @@ case class DevIndicator(
                          forestArea: Option[Double]
                        )
 
+trait Indicator {
+  def normalize(value: Double, min: Double, max: Double): Double
+}
+
+
+case object PositiveIndicator extends Indicator {
+  override def normalize(value: Double, min: Double, max: Double): Double = {
+    if (max - min == 0) 0.0 else (value - min) / (max - min)
+  }
+}
+
