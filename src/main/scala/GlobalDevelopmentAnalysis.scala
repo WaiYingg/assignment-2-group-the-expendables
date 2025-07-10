@@ -185,3 +185,57 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]) {
     }
   }
 
+  def analyzeHealthEducationQ2(): Unit = {
+    if (data.isEmpty) {
+      println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
+      return
+    }
+
+
+    val countryAverages: Map[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
+      .groupBy(_.country)
+      .map { case (country, records) =>
+        val leValues = records.flatMap(_.lifeExpectancy)
+        val cmValues = records.flatMap(_.childMortality)
+        val seValues = records.flatMap(_.schoolEnrollment)
+        val hciValues = records.flatMap(_.healthcareCapacityIndex)
+        val hdrValues = records.flatMap(_.healthDevelopmentRatio)
+
+
+        val avgLE = if (leValues.nonEmpty) Some(leValues.sum / leValues.size) else None
+        val avgCM = if (cmValues.nonEmpty) Some(cmValues.sum / cmValues.size) else None
+        val avgSE = if (seValues.nonEmpty) Some(seValues.sum / seValues.size) else None
+        val avgHCI = if (hciValues.nonEmpty) Some(hciValues.sum / hciValues.size) else None
+        val avgHDR = if (hdrValues.nonEmpty) Some(hdrValues.sum / hdrValues.size) else None
+
+
+        (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
+      }
+
+
+    if (countryAverages.isEmpty) {
+      println("Q2: No country averages computed. Cannot compute min/max for normalization.")
+      return
+    }
+
+
+    val allLE_avg = countryAverages.values.flatMap(_._1)
+    val allCM_avg = countryAverages.values.flatMap(_._2)
+    val allSE_avg = countryAverages.values.flatMap(_._3)
+    val allHCI_avg = countryAverages.values.flatMap(_._4)
+    val allHDR_avg = countryAverages.values.flatMap(_._5)
+
+
+    val minMaxLE_avg = if (allLE_avg.nonEmpty) allLE_avg.minMax else (0.0, 0.0)
+    val minMaxCM_avg = if (allCM_avg.nonEmpty) allCM_avg.minMax else (0.0, 0.0)
+    val minMaxSE_avg = if (allSE_avg.nonEmpty) allSE_avg.minMax else (0.0, 0.0)
+    val minMaxHCI_avg = if (allHCI_avg.nonEmpty) allHCI_avg.minMax else (0.0, 0.0)
+    val minMaxHDR_avg = if (allHDR_avg.nonEmpty) allHDR_avg.minMax else (0.0, 0.0)
+
+
+    def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, indicatorType: Indicator): Option[Double] = {
+      value.map { v =>
+        indicatorType.normalize(v, minVal, maxVal)
+      }
+    }
+
