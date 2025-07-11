@@ -8,8 +8,6 @@ import scala.util.{Try, Using, Success, Failure}
 object DoubleIterableExtensions:
   extension (self: Iterable[Double])
     def minMax: (Double, Double) =
-
-
       var minVal = Double.MaxValue
       var maxVal = Double.MinValue
       self.foreach { x =>
@@ -25,6 +23,7 @@ import DoubleIterableExtensions._
 case class DevIndicator(
                          year: Option[Int],
                          country: String,
+                         region: Option[String],
                          lifeExpectancy: Option[Double],
                          childMortality: Option[Double],
                          schoolEnrollment: Option[Double],
@@ -83,28 +82,22 @@ class CSVProcessor(filePath: String):
         this.allRegions = None
       case Success(rawRows) =>
 
-    // Extract and trim header if not already cached
-    val header = cachedHeaders match
-      case Some(h) => h
-      case None =>
-        val h = allRows.head.map(_.trim)
-        cachedHeaders = Some(h)
-        h
 
         val header = rawRows.head.map(_.trim).toList
         this.headers = Some(header)
 
 
-    val indices: MutableMap[String, Int] = MutableMap(
-      "year" -> header.indexOf("year"),
-      "country" -> header.indexOf("country_name"),
-      "lifeExpectancy" -> header.indexOf("life_expectancy"),
-      "childMortality" -> header.indexOf("child_mortality"),
-      "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
-      "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
-      "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
-      "forestArea" -> header.indexOf("forest_area_pct")
-    )
+        val indices: MutableMap[String, Int] = MutableMap(
+          "year" -> header.indexOf("year"),
+          "country" -> header.indexOf("country_name"),
+          "region" -> header.indexOf("region"),
+          "lifeExpectancy" -> header.indexOf("life_expectancy"),
+          "childMortality" -> header.indexOf("child_mortality"),
+          "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
+          "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
+          "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
+          "forestArea" -> header.indexOf("forest_area_pct")
+        )
 
 
         val requiredHeaders = List("year", "country", "lifeExpectancy", "childMortality", "schoolEnrollment",
@@ -122,36 +115,37 @@ class CSVProcessor(filePath: String):
           return
 
 
-    val dataBuffer = ListBuffer.empty[DevIndicator]
+        val dataBuffer = ListBuffer.empty[DevIndicator]
 
 
         val dataRowsWithoutHeader = rawRows.tail
 
-    // Apply the dropping of rows here from dataRowsWithoutHeader
-    val actualDataRowsToProcess = if dataRowsWithoutHeader.size > totalRowsToDrop then dataRowsWithoutHeader.drop(totalRowsToDrop) else List.empty[Array[String]]
 
         dataRowsWithoutHeader.foreach { colsArray =>
           val cols = colsArray.map(_.trim)
 
 
-      def getValue(index: Int): String =
-        if index >= 0 && index < cols.length && cols(index).nonEmpty then cols(index) else ""
+          def getValue(index: Int): String =
+            if index >= 0 && index < cols.length && cols(index).nonEmpty then cols(index) else ""
 
 
-      val country = getValue(indices("country"))
+          val country = getValue(indices("country"))
+          val region = indices.get("region").flatMap(idx =>
+            if idx >= 0 && idx < cols.length && cols(idx).nonEmpty then Some(cols(idx)) else None
+          )
 
 
-      if country.nonEmpty then
-        val year = Try(getValue(indices("year")).toInt).toOption
+          if country.nonEmpty then
+            val year = Try(getValue(indices("year")).toInt).toOption
 
 
-        if year.isDefined then
-          val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
-          val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
-          val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
-          val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
-          val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
-          val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
+            if year.isDefined then
+              val lifeExpectancy = Try(getValue(indices("lifeExpectancy")).toDouble).toOption
+              val childMortality = Try(getValue(indices("childMortality")).toDouble).toOption
+              val schoolEnrollment = Try(getValue(indices("schoolEnrollment")).toDouble).toOption
+              val healthcareCapacityIndex = Try(getValue(indices("healthcareCapacityIndex")).toDouble).toOption
+              val healthDevelopmentRatio = Try(getValue(indices("healthDevelopmentRatio")).toDouble).toOption
+              val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
 
 
               dataBuffer += DevIndicator(
@@ -178,6 +172,13 @@ class CSVProcessor(filePath: String):
         this.allCountries = Some(filteredCountryRecords.map(_.country).distinct.sorted)
 
 
+        val filteredRegionRecords = dataBuffer.toList.filter(indicator =>
+          indicator.region.isEmpty || indicator.region.getOrElse("").isEmpty
+        )
+        this.regionRecords = Some(filteredRegionRecords)
+
+
+        this.allRegions = Some(filteredRegionRecords.map(_.country).distinct.sorted)
 
 
 object GlobalDevelopmentAnalysis:
@@ -224,8 +225,6 @@ object GlobalDevelopmentAnalysis:
 
 
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
-
-
   def analyzeLifeExpectancyQ1(): Unit =
     val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
     if lifeExpectancyData.nonEmpty then
@@ -351,4 +350,3 @@ class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
         println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
       case None =>
         println("Q3: Could not determine forest loss due to missing data or no valid countries.")
-
