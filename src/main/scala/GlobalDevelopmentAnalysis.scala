@@ -91,8 +91,8 @@ class CSVProcessor(filePath: String):
         cachedHeaders = Some(h)
         h
 
-
-    val dataRowsWithoutHeader = allRows.tail // These are the raw data rows after the header
+        val header = rawRows.head.map(_.trim).toList
+        this.headers = Some(header)
 
 
     val indices: MutableMap[String, Int] = MutableMap(
