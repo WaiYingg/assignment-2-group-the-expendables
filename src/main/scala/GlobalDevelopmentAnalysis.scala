@@ -195,8 +195,8 @@ object GlobalDevelopmentAnalysis:
     println("CSV data loading process completed.")
 
 
-    val csvProcessor = new CSVProcessor(path)
-    val dataOption = csvProcessor.readCSV()
+    val countryDevIndicatorsOption = csvProcessor.countryRecords
+    val regionDevIndicatorsOption = csvProcessor.regionRecords
 
 
     dataOption match
