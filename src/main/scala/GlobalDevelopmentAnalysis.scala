@@ -66,7 +66,7 @@ class CSVProcessor(filePath: String):
         throw new IllegalArgumentException(s"CSV file at $filePath is empty or contains no data rows.")
       rows
     } match {
-      case Success(_) => Success(())
+      case Success(rows) => Success(rows)
       case Failure(ex) => Failure(ex)
     }
 
