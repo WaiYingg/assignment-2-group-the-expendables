@@ -212,7 +212,15 @@ object GlobalDevelopmentAnalysis:
           analysisService.analyzeForestAreaLossQ3()
           println("\nAnalysis Complete for Countries.")
       case None =>
-        println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
+        println("Analysis could not proceed: CSV data for countries was not loaded successfully or no records were found.")
+
+
+    regionDevIndicatorsOption match
+      case Some(regionDevIndicators) =>
+        if (regionDevIndicators.isEmpty) then
+          println("\nNo region/aggregate-specific data available after filtering by empty/None region column.")
+      case None =>
+        println("\nRegion/Aggregate data was not loaded successfully.")
 
 
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
