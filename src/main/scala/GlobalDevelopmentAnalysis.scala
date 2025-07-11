@@ -71,19 +71,17 @@ class CSVProcessor(filePath: String):
     }
 
 
-  def readCSV(): Option[List[DevIndicator]] =
-    // If raw records are not already loaded, load them
-    if allRawRecords.isEmpty then
-      loadCsv() match
-        case Failure(ex) =>
-          println("An error occurred during CSV file loading: " + ex.getMessage)
-          return None // Return None if loading failed
-        case Success(_) => () // Loading succeeded, proceed
-
-
-    // Get the allRawRecords (guaranteed to be Some due to the check above)
-    val allRows = allRawRecords.get
-
+  def load(): Unit =
+    loadRawCsvData() match
+      case Failure(ex) =>
+        println("An error occurred during CSV file loading: " + ex.getMessage)
+        this.headers = None
+        this.allRecords = None
+        this.countryRecords = None
+        this.regionRecords = None
+        this.allCountries = None
+        this.allRegions = None
+      case Success(rawRows) =>
 
     // Extract and trim header if not already cached
     val header = cachedHeaders match
