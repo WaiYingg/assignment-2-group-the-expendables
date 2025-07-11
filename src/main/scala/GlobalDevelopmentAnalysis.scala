@@ -184,7 +184,15 @@ object GlobalDevelopmentAnalysis:
 
 
   def main(args: Array[String]): Unit =
-    val path = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
+    val csvFilePath = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
+
+
+    val csvProcessor = new CSVProcessor(csvFilePath)
+
+
+    println("\n--- Loading CSV data for assignment ---")
+    csvProcessor.load()
+    println("CSV data loading process completed.")
 
 
     val csvProcessor = new CSVProcessor(path)
