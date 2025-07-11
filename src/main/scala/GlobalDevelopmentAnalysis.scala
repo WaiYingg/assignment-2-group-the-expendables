@@ -64,8 +64,7 @@ class CSVProcessor(filePath: String):
       val rows = reader.readAll().asScala.toList
       if rows.isEmpty then
         throw new IllegalArgumentException(s"CSV file at $filePath is empty or contains no data rows.")
-      allRawRecords = Some(rows) // Store all raw rows in the class member
-      Success(())
+      rows
     } match {
       case Success(_) => Success(())
       case Failure(ex) => Failure(ex)
