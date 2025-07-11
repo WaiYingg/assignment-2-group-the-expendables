@@ -51,9 +51,12 @@ case object NegativeIndicator extends Indicator:
 class CSVProcessor(filePath: String):
 
 
-  // Class members to store raw records and processed headers for reusability
-  private var allRawRecords: Option[List[Array[String]]] = None
-  private var cachedHeaders: Option[Array[String]] = None
+  var headers: Option[List[String]] = None
+  var allRecords: Option[List[DevIndicator]] = None
+  var countryRecords: Option[List[DevIndicator]] = None
+  var regionRecords: Option[List[DevIndicator]] = None
+  var allCountries: Option[List[String]] = None
+  var allRegions: Option[List[String]] = None
 
 
   // loadCsv method now populates allRawRecords for reuse
