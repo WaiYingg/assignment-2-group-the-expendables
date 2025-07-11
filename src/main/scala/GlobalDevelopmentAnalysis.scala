@@ -125,8 +125,7 @@ class CSVProcessor(filePath: String):
     val dataBuffer = ListBuffer.empty[DevIndicator]
 
 
-    val totalRowsToDrop = 1010 // As per original logic
-
+        val dataRowsWithoutHeader = rawRows.tail
 
     // Apply the dropping of rows here from dataRowsWithoutHeader
     val actualDataRowsToProcess = if dataRowsWithoutHeader.size > totalRowsToDrop then dataRowsWithoutHeader.drop(totalRowsToDrop) else List.empty[Array[String]]
