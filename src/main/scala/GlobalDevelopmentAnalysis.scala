@@ -154,20 +154,28 @@ class CSVProcessor(filePath: String):
           val forestArea = Try(getValue(indices("forestArea")).toDouble).toOption
 
 
-          dataBuffer += DevIndicator(
-            year,
-            country,
-            lifeExpectancy,
-            childMortality,
-            schoolEnrollment,
-            healthcareCapacityIndex,
-            healthDevelopmentRatio,
-            forestArea
-          )
-        else
-          () // Skip row if year is not defined
-    }
-    Some(dataBuffer.toList)
+              dataBuffer += DevIndicator(
+                year,
+                country,
+                region,
+                lifeExpectancy,
+                childMortality,
+                schoolEnrollment,
+                healthcareCapacityIndex,
+                healthDevelopmentRatio,
+                forestArea
+              )
+        }
+        this.allRecords = Some(dataBuffer.toList)
+
+
+        val filteredCountryRecords = dataBuffer.toList.filter(indicator =>
+          indicator.region.isDefined && indicator.region.getOrElse("").nonEmpty
+        )
+        this.countryRecords = Some(filteredCountryRecords)
+
+
+        this.allCountries = Some(filteredCountryRecords.map(_.country).distinct.sorted)
 
 
 
