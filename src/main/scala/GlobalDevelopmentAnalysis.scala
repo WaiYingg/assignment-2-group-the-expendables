@@ -130,9 +130,8 @@ class CSVProcessor(filePath: String):
     // Apply the dropping of rows here from dataRowsWithoutHeader
     val actualDataRowsToProcess = if dataRowsWithoutHeader.size > totalRowsToDrop then dataRowsWithoutHeader.drop(totalRowsToDrop) else List.empty[Array[String]]
 
-
-    actualDataRowsToProcess.foreach { colsArray =>
-      val cols = colsArray.map(_.trim)
+        dataRowsWithoutHeader.foreach { colsArray =>
+          val cols = colsArray.map(_.trim)
 
 
       def getValue(index: Int): String =
