@@ -59,9 +59,7 @@ class CSVProcessor(filePath: String):
   var allRegions: Option[List[String]] = None
 
 
-  // loadCsv method now populates allRawRecords for reuse
-  // Returns Try[Unit] to indicate success or failure of loading
-  private def loadCsv(): Try[Unit] =
+  private def loadRawCsvData(): Try[List[Array[String]]] =
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
       val rows = reader.readAll().asScala.toList
       if rows.isEmpty then
