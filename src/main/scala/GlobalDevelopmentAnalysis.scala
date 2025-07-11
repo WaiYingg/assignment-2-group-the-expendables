@@ -199,14 +199,18 @@ object GlobalDevelopmentAnalysis:
     val regionDevIndicatorsOption = csvProcessor.regionRecords
 
 
-    dataOption match
-      case Some(data) =>
-        val analysisService = new GlobalDevelopmentAnalysisService(data)
-        println("Starting Global Development Analysis:\n")
-        analysisService.analyzeLifeExpectancyQ1()
-        analysisService.analyzeHealthEducationQ2()
-        analysisService.analyzeForestAreaLossQ3()
-        println("\nAnalysis Complete.")
+    countryDevIndicatorsOption match
+      case Some(countryDevIndicators) =>
+        if (countryDevIndicators.isEmpty) then
+          println("Analysis could not proceed: No country-specific data available after filtering by non-empty region column.")
+        else
+
+          val analysisService = new GlobalDevelopmentAnalysisService(countryDevIndicators)
+          println("Starting Global Development Analysis:\n")
+          analysisService.analyzeLifeExpectancyQ1()
+          analysisService.analyzeHealthEducationQ2()
+          analysisService.analyzeForestAreaLossQ3()
+          println("\nAnalysis Complete for Countries.")
       case None =>
         println("Analysis could not proceed due to failure in reading CSV data. Check file path and format.")
 
