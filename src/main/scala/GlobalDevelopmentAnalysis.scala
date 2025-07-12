@@ -37,3 +37,19 @@ case class DevIndicator(
                          forestArea: Option[Double]
                        )
 
+// Trait defining a normalization method for indicators.
+trait Indicator:
+  def normalize(value: Double, min: Double, max: Double): Double
+
+
+// Normalization for indicators where higher values are better.
+case object PositiveIndicator extends Indicator:
+  override def normalize(value: Double, min: Double, max: Double): Double =
+    if max - min == 0 then 0.0 else (value - min) / (max - min)
+
+
+// Normalization for indicators where lower values are better.
+case object NegativeIndicator extends Indicator:
+  override def normalize(value: Double, min: Double, max: Double): Double =
+    if max - min == 0 then 0.0 else 1.0 - ((value - min) / (max - min))
+
