@@ -1,26 +1,33 @@
-import com.opencsv.CSVReader
-import java.io.{File, FileReader}
-import scala.jdk.CollectionConverters._
-import scala.collection.mutable.{ListBuffer, Map as MutableMap}
-import scala.util.{Try, Using, Success, Failure}
+import com.opencsv.CSVReader // Imports library for reading CSV files
+import java.io.{File, FileReader} // Imports classes for file operations
+import scala.jdk.CollectionConverters._ // Enables conversion between Java and Scala collections
+import scala.collection.mutable.{ListBuffer, Map as MutableMap} // Imports mutable list and map types
+/* Reference:
+   Functional Error Handling in Scala. (2025). Scala Documentation.
+      https://docs.scala-lang.org/overviews/scala-book/functional-error-handling.html
+ */
+import scala.util.{Try, Using, Success, Failure} // Provides utilities for error handling and resource management
 
-
-// Extension methods for Iterable[Double].
-// Adds a `minMax` method to find the minimum and maximum values in a collection of doubles.
-object DoubleIterableExtensions:
-  extension (self: Iterable[Double])
-    def minMax: (Double, Double) =
-      var minVal = Double.MaxValue
-      var maxVal = Double.MinValue
-      self.foreach { x =>
-        if x < minVal then minVal = x
-        if x > maxVal then maxVal = x
+object DoubleIterableExtensions: // Defines utility methods for collections of Doubles
+  /* Reference:
+     Extension Methods. (2025). Scala-Lang.org.
+        https://docs.scala-lang.org/scala3/reference/contextual/extension-methods.html
+   */
+  extension (self: Iterable[Double]) // Extends the functionality of any collection of Double
+    /* Reference:
+       GeeksforGeeks. (2021, June 15). Problems on minmax normalization. GeeksforGeeks.
+          https://www.geeksforgeeks.org/data-analysis/problems-on-min-max-normalization/
+     */
+    def minMax: (Double, Double) = // Calculates the minimum and maximum values in the collection
+      var minVal = Double.MaxValue // Initializes minimum to the largest possible value
+      var maxVal = Double.MinValue // Initializes maximum to the smallest possible value
+      self.foreach { x => // Iterates through each number in the collection
+        if x < minVal then minVal = x // Updates minimum if a smaller value is found
+        if x > maxVal then maxVal = x // Updates maximum if a larger value is found
       }
-      (minVal, maxVal)
+      (minVal, maxVal) // Returns the determined minimum and maximum as a pair
 
-
-// Import the new minMax method.
-import DoubleIterableExtensions._
+import DoubleIterableExtensions._ // Makes the 'minMax' extension method available throughout the code
 
 
 // Represents a single row of development indicator data from the CSV.
