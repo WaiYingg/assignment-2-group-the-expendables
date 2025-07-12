@@ -18,3 +18,26 @@ object DoubleIterableExtensions:
       }
       (minVal, maxVal)
 
+// Import the new minMax method.
+import DoubleIterableExtensions._
+
+
+// Represents a single row of development indicator data from the CSV.
+// Uses Option[T] to handle potentially missing data safely.
+case class DevIndicator(
+                         year: Option[Int],
+                         country: String,
+                         region: Option[String],
+                         lifeExpectancy: Option[Double],
+                         childMortality: Option[Double],
+                         schoolEnrollment: Option[Double],
+                         healthcareCapacityIndex: Option[Double],
+                         healthDevelopmentRatio: Option[Double],
+                         forestArea: Option[Double]
+                       )
+
+
+// Trait defining a normalization method for indicators.
+trait Indicator:
+  def normalize(value: Double, min: Double, max: Double): Double
+
