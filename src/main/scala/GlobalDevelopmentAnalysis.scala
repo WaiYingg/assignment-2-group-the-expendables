@@ -185,3 +185,191 @@ class CSVProcessor(filePath: String):
         )
         this.regionRecords = Some(filteredRegionRecords)
 
+
+// Returns a list of unique, sorted country names from the country records.
+def getAllCountries: Option[List[String]] =
+  countryRecords.map(_.map(_.country).distinct.sorted)
+
+
+// Returns a list of unique, sorted region/aggregate names from the region records.
+def getAllRegions: Option[List[String]] =
+  regionRecords.map(_.map(_.country).distinct.sorted)
+
+
+// Main application object, serving as the program's entry point.
+object GlobalDevelopmentAnalysis:
+
+
+def main(args: Array[String]): Unit =
+  // Constructs the path to the CSV file.
+  val csvFilePath = System.getProperty("user.dir") + File.separator + "src" + File.separator + "main" + File.separator + "resources" + File.separator + "Global_Development_Indicators_2000_2020.csv"
+
+
+  val csvProcessor = new CSVProcessor(csvFilePath)
+
+
+  println("\n--- Loading CSV data for assignment ---")
+  csvProcessor.load()
+  println("CSV data loading process completed.")
+
+
+  // Get the categorized data.
+  val countryDevIndicatorsOption = csvProcessor.countryRecords
+
+
+  // Analyze country-specific data.
+  countryDevIndicatorsOption match
+    case Some(countryDevIndicators) =>
+      if (countryDevIndicators.isEmpty) then
+        println("Analysis could not proceed: No country-specific data available after filtering by non-empty region column.")
+      else
+        val analysisService = new GlobalDevelopmentAnalysisService(countryDevIndicators)
+        println("Starting Global Development Analysis:\n")
+        analysisService.analyzeLifeExpectancyQ1()
+        analysisService.analyzeHealthEducationQ2()
+        analysisService.analyzeForestAreaLossQ3()
+
+
+    case None =>
+      println("Analysis could not proceed: CSV data for countries was not loaded successfully or no records were found.")
+
+
+// Performs specific analytical tasks on the provided DevIndicator data.
+class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
+
+// Q1: Finds the country with the highest life expectancy.
+def analyzeLifeExpectancyQ1(): Unit =
+  val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
+  if lifeExpectancyData.nonEmpty then
+    val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
+    println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year.map(_.toString).getOrElse("N/A")})")
+  else
+    println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
+
+
+// Q2: Calculates a composite health and education score to find the best country.
+def analyzeHealthEducationQ2(): Unit =
+  if data.isEmpty then
+    println("Q2: No valid country data found for analysis. Cannot compute composite scores.")
+    return
+
+
+  // Calculate average indicator values per country.
+  val countryAverages: Map[String, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double])] = data
+    .groupBy(_.country)
+    .map { case (country, records) =>
+      val leValues = records.flatMap(_.lifeExpectancy)
+      val cmValues = records.flatMap(_.childMortality)
+      val seValues = records.flatMap(_.schoolEnrollment)
+      val hciValues = records.flatMap(_.healthcareCapacityIndex)
+      val hdrValues = records.flatMap(_.healthDevelopmentRatio)
+
+
+      val avgLE = if leValues.nonEmpty then Some(leValues.sum / leValues.size) else None
+      val avgCM = if cmValues.nonEmpty then Some(cmValues.sum / cmValues.size) else None
+      val avgSE = if seValues.nonEmpty then Some(seValues.sum / seValues.size) else None
+      val avgHCI = if hciValues.nonEmpty then Some(hciValues.sum / hciValues.size) else None
+      val avgHDR = if hdrValues.nonEmpty then Some(hdrValues.sum / hdrValues.size) else None
+
+
+      (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR))
+    }
+
+
+  if countryAverages.isEmpty then
+    println("Q2: No country averages computed. Cannot compute min/max for normalization.")
+    return
+
+
+  // Collect all averages to find global min/max for normalization.
+  val allLE_avg = countryAverages.values.flatMap(_._1)
+  val allCM_avg = countryAverages.values.flatMap(_._2)
+  val allSE_avg = countryAverages.values.flatMap(_._3)
+  val allHCI_avg = countryAverages.values.flatMap(_._4)
+  val allHDR_avg = countryAverages.values.flatMap(_._5)
+
+
+  val minMaxLE_avg = if allLE_avg.nonEmpty then allLE_avg.minMax else (0.0, 0.0)
+  val minMaxCM_avg = if allCM_avg.nonEmpty then allCM_avg.minMax else (0.0, 0.0)
+  val minMaxSE_avg = if allSE_avg.nonEmpty then allSE_avg.minMax else (0.0, 0.0)
+  val minMaxHCI_avg = if allHCI_avg.nonEmpty then allHCI_avg.minMax else (0.0, 0.0)
+  val minMaxHDR_avg = if allHDR_avg.nonEmpty then allHDR_avg.minMax else (0.0, 0.0)
+
+
+  // Helper to normalize an Option[Double] using the correct Indicator type.
+  def normalizeOption(value: Option[Double], minVal: Double, maxVal: Double, indicatorType: Indicator): Option[Double] =
+    value.map { v =>
+      indicatorType.normalize(v, minVal, maxVal)
+    }
+
+
+  // Calculate composite scores from normalized values.
+  val finalCountryScoresWithNormalizedValues: List[(String, Double, (Option[Double], Option[Double], Option[Double], Option[Double], Option[Double]))] = countryAverages
+    .flatMap { case (country, (avgLE, avgCM, avgSE, avgHCI, avgHDR)) =>
+      val nLE = normalizeOption(avgLE, minMaxLE_avg._1, minMaxLE_avg._2, PositiveIndicator)
+      val nCM = normalizeOption(avgCM, minMaxCM_avg._1, minMaxCM_avg._2, NegativeIndicator)
+      val nSE = normalizeOption(avgSE, minMaxSE_avg._1, minMaxSE_avg._2, PositiveIndicator)
+      val nHCI = normalizeOption(avgHCI, minMaxHCI_avg._1, minMaxHCI_avg._2, PositiveIndicator)
+      val nHDR = normalizeOption(avgHDR, minMaxHDR_avg._1, minMaxHDR_avg._2, PositiveIndicator)
+
+
+      // Composite score is calculated only if all normalized values are present.
+      val compositeScore = for {
+        le <- nLE
+        cm <- nCM
+        se <- nSE
+        hci <- nHCI
+        hdr <- nHDR
+      } yield le + cm + se + hci + hdr
+
+
+      compositeScore.map(score => (country, score, (nLE, nCM, nSE, nHCI, nHDR)))
+    }
+    .toList
+    .sortBy(-_._2) // Sort by score in descending order.
+
+
+  if finalCountryScoresWithNormalizedValues.nonEmpty then
+    val bestCountryData = finalCountryScoresWithNormalizedValues.head
+    val countryName = bestCountryData._1
+    val compositeScore = bestCountryData._2
+    val (nLE, nCM, nSE, nHCI, nHDR) = bestCountryData._3
+
+
+    println(f"Q2: Best Health & Education (Normalized): $countryName with average score $compositeScore%.4f")
+    println(f"    Normalized Values:")
+    println(f"        Life Expectancy: ${nLE.map(v => f"$v%.4f").getOrElse("N/A")}")
+    println(f"        Child Mortality: ${nCM.map(v => f"$v%.4f").getOrElse("N/A")}")
+    println(f"        School Enrollment: ${nSE.map(v => f"$v%.4f").getOrElse("N/A")}")
+    println(f"        Healthcare Capacity Index: ${nHCI.map(v => f"$v%.4f").getOrElse("N/A")}")
+    println(f"        Health Development Ratio: ${nHDR.map(v => f"$v%.4f").getOrElse("N/A")}")
+
+
+  else
+    println("\nQ2: No composite scores calculated. This may be due to missing data for all indicators across all countries.")
+
+
+// Q3: Analyzes forest area loss between 2000 and 2020.
+def analyzeForestAreaLossQ3(): Unit =
+  val forestLoss = data
+    .filter(r => r.year.contains(2000) || r.year.contains(2020))
+    .groupBy(_.country)
+    .collect {
+      case (country, records) =>
+        val area2000 = records.find(_.year.contains(2000)).flatMap(_.forestArea)
+        val area2020 = records.find(_.year.contains(2020)).flatMap(_.forestArea)
+        // Calculate loss if both 2000 and 2020 data are present.
+        (area2000, area2020) match
+          case (Some(a0), Some(a1)) => Some((country, a0 - a1))
+          case _ => None
+    }
+    .flatten // Flatten to remove None values.
+
+
+  forestLoss.maxByOption(_._2) match
+    case Some((country, loss)) =>
+      println(f"Q3: Highest Forest Loss: $country with $loss%.2f%% loss")
+    case None =>
+      println("Q3: Could not determine forest loss due to missing data or no valid countries.")
+
+
