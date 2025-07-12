@@ -29,37 +29,28 @@ object DoubleIterableExtensions: // Defines utility methods for collections of D
 
 import DoubleIterableExtensions._ // Makes the 'minMax' extension method available throughout the code
 
-
-// Represents a single row of development indicator data from the CSV.
-// Uses Option[T] to handle potentially missing data safely.
-case class DevIndicator(
-                         year: Option[Int],
-                         country: String,
-                         region: Option[String],
-                         lifeExpectancy: Option[Double],
-                         childMortality: Option[Double],
-                         schoolEnrollment: Option[Double],
-                         healthcareCapacityIndex: Option[Double],
-                         healthDevelopmentRatio: Option[Double],
-                         forestArea: Option[Double]
+case class DevIndicator( // Represents a single row of development indicator data.
+                         year: Option[Int], // Optional integer for the year.
+                         country: String, // String for the country name.
+                         region: Option[String], // Optional string for the region.
+                         lifeExpectancy: Option[Double], // Optional double for life expectancy.
+                         childMortality: Option[Double], // Optional double for child mortality.
+                         schoolEnrollment: Option[Double], // Optional double for school enrollment.
+                         healthcareCapacityIndex: Option[Double], // Optional double for healthcare capacity index.
+                         healthDevelopmentRatio: Option[Double], // Optional double for health development ratio.
+                         forestArea: Option[Double] // Optional double for forest area percentage.
                        )
 
-// Trait defining a normalization method for indicators.
-trait Indicator:
-  def normalize(value: Double, min: Double, max: Double): Double
+trait Indicator: // Defines a contract for how indicators should be normalized
+  def normalize(value: Double, min: Double, max: Double): Double // Method to normalize a given value between 0 and 1
 
+case object PositiveIndicator extends Indicator: // For indicators where higher values are better.
+  override def normalize(value: Double, min: Double, max: Double): Double = // Normalizes value (higher is better).
+    if max - min == 0 then 0.0 else (value - min) / (max - min) // Applies min-max normalization, handles division by zero
 
-// Normalization for indicators where higher values are better.
-case object PositiveIndicator extends Indicator:
-  override def normalize(value: Double, min: Double, max: Double): Double =
-    if max - min == 0 then 0.0 else (value - min) / (max - min)
-
-
-// Normalization for indicators where lower values are better.
-case object NegativeIndicator extends Indicator:
-  override def normalize(value: Double, min: Double, max: Double): Double =
-    if max - min == 0 then 0.0 else 1.0 - ((value - min) / (max - min))
-
+case object NegativeIndicator extends Indicator: // For indicators where lower values are better.
+  override def normalize(value: Double, min: Double, max: Double): Double = // Normalizes value (lower is better).
+    if max - min == 0 then 0.0 else 1.0 - ((value - min) / (max - min)) // Inverts min-max normalization, handles division by zero
 
 // Handles loading, parsing, and categorizing CSV data.
 class CSVProcessor(filePath: String):
