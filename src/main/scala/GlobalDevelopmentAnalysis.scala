@@ -66,14 +66,14 @@ class CSVProcessor(filePath: String):
   // Reads raw CSV data using CSVReader, handling file I/O errors with Try.
   // Ensures reader resources are closed automatically.
   private def loadRawCsvData(): Try[List[Array[String]]] =
-    Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>
-      val rows = reader.readAll().asScala.toList
-      if rows.isEmpty then
-        throw new IllegalArgumentException(s"CSV file at $filePath is empty or contains no data rows.")
-      rows
-    } match {
-      case Success(rows) => Success(rows)
-      case Failure(ex) => Failure(ex)
+    Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>   // Uses 'Using' to ensure the CSVReader is closed automatically.
+      val rows = reader.readAll().asScala.toList  // Reads all lines from the CSV and converts them to a Scala list
+      if rows.isEmpty then // Checks if the file is empty.
+        throw new IllegalArgumentException(s"CSV file at $filePath is empty or contains no data rows.")  // Throws an error if the file is empty
+      rows // Returns the raw rows.
+    } match {   // Handles success or failure of reading the CSV.
+      case Success(rows) => Success(rows)  // Returns the rows if reading was successful 
+      case Failure(ex) => Failure(ex) // Returns the exception if reading failed 
     }
 
 
