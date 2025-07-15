@@ -57,10 +57,10 @@ class CSVProcessor(filePath: String):
 
 
   // Variables to hold parsed data. Options are used for potential loading failures.
-  var headers: Option[List[String]] = None
-  var allRecords: Option[List[DevIndicator]] = None
-  var countryRecords: Option[List[DevIndicator]] = None
-  var regionRecords: Option[List[DevIndicator]] = None
+  var headers: Option[List[String]] = None // Stores the column headers from the CSV 
+  var allRecords: Option[List[DevIndicator]] = None // Stores all record from the CSV file
+  var countryRecords: Option[List[DevIndicator]] = None // Stores country records
+  var regionRecords: Option[List[DevIndicator]] = None // Stores region records. 
 
 
   // Reads raw CSV data using CSVReader, handling file I/O errors with Try.
