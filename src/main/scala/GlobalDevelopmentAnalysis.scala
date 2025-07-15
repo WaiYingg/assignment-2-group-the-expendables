@@ -96,16 +96,16 @@ class CSVProcessor(filePath: String):
         */
 
         // Map column names to their indices for flexible parsing.
-        val indices: MutableMap[String, Int] = MutableMap(
-          "year" -> header.indexOf("year"),
-          "country" -> header.indexOf("country_name"),
-          "region" -> header.indexOf("region"),
-          "lifeExpectancy" -> header.indexOf("life_expectancy"),
-          "childMortality" -> header.indexOf("child_mortality"),
-          "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),
-          "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"),
-          "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"),
-          "forestArea" -> header.indexOf("forest_area_pct")
+        val indices: MutableMap[String, Int] = MutableMap( // Creates a map to quickly find column indices by header name 
+          "year" -> header.indexOf("year"),  // Index for 'year'
+          "country" -> header.indexOf("country_name"),  // Index for 'country_name' 
+          "region" -> header.indexOf("region"), // Index for 'region'
+          "lifeExpectancy" -> header.indexOf("life_expectancy"),   // Index for 'life_expectancy' 
+          "childMortality" -> header.indexOf("child_mortality"),   // Index for 'child_mortality' 
+          "schoolEnrollment" -> header.indexOf("school_enrollment_secondary"),  // Index for 'school_enrollment_secondary' 
+          "healthcareCapacityIndex" -> header.indexOf("healthcare_capacity_index"), // Index for 'healthcare_capacity_index' 
+          "healthDevelopmentRatio" -> header.indexOf("health_development_ratio"), // Index for 'health_development_ratio' 
+          "forestArea" -> header.indexOf("forest_area_pct")  // Index for 'forest_area_pct' 
         )
 
 
