@@ -78,16 +78,16 @@ class CSVProcessor(filePath: String):
 
 
   // Orchestrates the data loading and initial categorization.
-  def load(): Unit =
-    loadRawCsvData() match
-      case Failure(ex) =>
-        println("An error occurred during CSV file loading: " + ex.getMessage)
-        this.headers = None
-        this.allRecords = None
-        this.countryRecords = None
-        this.regionRecords = None
-      case Success(rawRows) =>
-        // Extract headers from the first row.
+  def load(): Unit =  // Public method to load and parse the CSV data.
+    loadRawCsvData() match // Calls the private method to load raw data and matches the result.
+      case Failure(ex) => // If loading failed.
+        println("An error occurred during CSV file loading: " + ex.getMessage) // Print error message
+        this.headers = None   // Resets headers to None.
+        this.allRecords = None  // Resets allRecords to None
+        this.countryRecords = None  // Resets countryRecords to None.
+        this.regionRecords = None   // Resets regionRecords to None.
+      case Success(rawRows) =>   // If raw data was successfully loaded
+        // Extracts the first row as headers, trimming whitespace 
         val header = rawRows.head.map(_.trim).toList
         this.headers = Some(header)
 
