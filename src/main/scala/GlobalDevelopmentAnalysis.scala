@@ -52,19 +52,18 @@ case object NegativeIndicator extends Indicator: // For indicators where lower v
   override def normalize(value: Double, min: Double, max: Double): Double = // Normalizes value (lower is better).
     if max - min == 0 then 0.0 else 1.0 - ((value - min) / (max - min)) // Inverts min-max normalization, handles division by zero
 
-// Handles loading, parsing, and categorizing CSV data.
+// Manages loading, parsing, and categorizing data from a CSV file
 class CSVProcessor(filePath: String):
 
 
   // Variables to hold parsed data. Options are used for potential loading failures.
-  var headers: Option[List[String]] = None // Stores the column headers from the CSV 
+  var headers: Option[List[String]] = None // Stores the column headers from the CSV
   var allRecords: Option[List[DevIndicator]] = None // Stores all record from the CSV file
   var countryRecords: Option[List[DevIndicator]] = None // Stores country records
-  var regionRecords: Option[List[DevIndicator]] = None // Stores region records. 
+  var regionRecords: Option[List[DevIndicator]] = None // Stores region records.
 
 
-  // Reads raw CSV data using CSVReader, handling file I/O errors with Try.
-  // Ensures reader resources are closed automatically.
+  // Loads raw data from the CSV file.
   private def loadRawCsvData(): Try[List[Array[String]]] =
     Using(new CSVReader(new FileReader(new File(filePath)))) { reader =>   // Uses 'Using' to ensure the CSVReader is closed automatically.
       val rows = reader.readAll().asScala.toList  // Reads all lines from the CSV and converts them to a Scala list
@@ -72,8 +71,8 @@ class CSVProcessor(filePath: String):
         throw new IllegalArgumentException(s"CSV file at $filePath is empty or contains no data rows.")  // Throws an error if the file is empty
       rows // Returns the raw rows.
     } match {   // Handles success or failure of reading the CSV.
-      case Success(rows) => Success(rows)  // Returns the rows if reading was successful 
-      case Failure(ex) => Failure(ex) // Returns the exception if reading failed 
+      case Success(rows) => Success(rows)  // Returns the rows if reading was successful
+      case Failure(ex) => Failure(ex) // Returns the exception if reading failed
     }
 
 
@@ -109,10 +108,9 @@ class CSVProcessor(filePath: String):
         )
 
 
-        // Define and check for required headers. Halt if any are missing.
         val requiredHeaders = List("year", "country", "lifeExpectancy", "childMortality", "schoolEnrollment",
-          "healthcareCapacityIndex", "healthDevelopmentRatio", "forestArea")
-        val missingHeaders = requiredHeaders.filter(h => indices(h) == -1)
+          "healthcareCapacityIndex", "healthDevelopmentRatio", "forestArea") // Defines headers that must be present 
+        val missingHeaders = requiredHeaders.filter(h => indices(h) == -1)  // Find any missing required headers. 
 
 
         if missingHeaders.nonEmpty then // If any required headers are missing.
@@ -123,8 +121,8 @@ class CSVProcessor(filePath: String):
           return  // Stops the load operation
 
 
-        val dataBuffer = ListBuffer.empty[DevIndicator]
-        val dataRowsWithoutHeader = rawRows.tail // Skip the header row.
+        val dataBuffer = ListBuffer.empty[DevIndicator]  // A temporary buffer to hold parsed DevIndicator objects 
+        val dataRowsWithoutHeader = rawRows.tail // Gets all rows excluding the header row 
 
 
         // Process each data row, parsing values into DevIndicator objects.
