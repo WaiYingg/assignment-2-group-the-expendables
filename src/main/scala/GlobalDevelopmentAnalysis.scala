@@ -89,8 +89,11 @@ class CSVProcessor(filePath: String):
       case Success(rawRows) =>   // If raw data was successfully loaded
         // Extracts the first row as headers, trimming whitespace 
         val header = rawRows.head.map(_.trim).toList
-        this.headers = Some(header)
-
+        this.headers = Some(header)  // Store the headers.
+       
+        /* Reference:
+           Chin, T.M. (2025). Lecture 10 Parametric Polymorphism [PowerPoint slides].
+        */
 
         // Map column names to their indices for flexible parsing.
         val indices: MutableMap[String, Int] = MutableMap(
