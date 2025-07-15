@@ -115,12 +115,12 @@ class CSVProcessor(filePath: String):
         val missingHeaders = requiredHeaders.filter(h => indices(h) == -1)
 
 
-        if missingHeaders.nonEmpty then
-          println(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}")
-          this.allRecords = None
-          this.countryRecords = None
-          this.regionRecords = None
-          return
+        if missingHeaders.nonEmpty then // If any required headers are missing.
+          println(s"Missing required CSV headers: ${missingHeaders.mkString(", ")}") //Print missing headers
+          this.allRecords = None  // Clear all records. 
+          this.countryRecords = None   // Clears country records
+          this.regionRecords = None  // Clears region records
+          return  // Stops the load operation
 
 
         val dataBuffer = ListBuffer.empty[DevIndicator]
