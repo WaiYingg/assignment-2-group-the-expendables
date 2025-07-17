@@ -337,11 +337,11 @@ def analyzeHealthEducationQ2(): Unit =
 
     println(f"Q2: Best Health & Education (Normalized): $countryName with average score $compositeScore%.4f")
     println(f"    Normalized Values:")
-    println(f"        Life Expectancy: ${nLE.map(v => f"$v%.4f").getOrElse("N/A")}")
-    println(f"        Child Mortality: ${nCM.map(v => f"$v%.4f").getOrElse("N/A")}")
-    println(f"        School Enrollment: ${nSE.map(v => f"$v%.4f").getOrElse("N/A")}")
-    println(f"        Healthcare Capacity Index: ${nHCI.map(v => f"$v%.4f").getOrElse("N/A")}")
-    println(f"        Health Development Ratio: ${nHDR.map(v => f"$v%.4f").getOrElse("N/A")}")
+    println(f"        Life Expectancy: ${nLE.map(v => f"$v%.4f").getOrElse("N/A")}") // Prints normalized life expectancy
+    println(f"        Child Mortality: ${nCM.map(v => f"$v%.4f").getOrElse("N/A")}") // Prints normalized child mortality
+    println(f"        School Enrollment: ${nSE.map(v => f"$v%.4f").getOrElse("N/A")}") // Prints normalized school enrollment
+    println(f"        Healthcare Capacity Index: ${nHCI.map(v => f"$v%.4f").getOrElse("N/A")}") // Prints normalized healthcare capacity index
+    println(f"        Health Development Ratio: ${nHDR.map(v => f"$v%.4f").getOrElse("N/A")}") // Prints normalized health development ratio
 
 
   else
