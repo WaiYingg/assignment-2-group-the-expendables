@@ -215,6 +215,16 @@ def main(args: Array[String]): Unit =
   // Get the categorized data.
   val countryDevIndicatorsOption = csvProcessor.countryRecords
 
+  countryDevIndicatorsOption match // Check if country data is available.
+    case Some(countryDevIndicators) => // If country data is available
+      if (countryDevIndicators.isEmpty) then // If the country data list is empty.
+        println("Analysis could not proceed: No country-specific data available after filtering by non-empty region column.") // Print error message.
+      else // If country data is available.
+        val analysisService = new GlobalDevelopmentAnalysisService(countryDevIndicators) // Create analysis service.
+        println("Starting Global Development Analysis:\n") // Print starting global analysis
+        analysisService.analyzeLifeExpectancyQ1() // Executes analysis for Question 1: Highest Life Expectancy
+        analysisService.analyzeHealthEducationQ2() // Executes analysis for Question 2: Composite Health & Education Score
+        analysisService.analyzeForestAreaLossQ3() // Executes analysis for Question 3: Forest Area Loss
 
   // Analyze country-specific data.
   countryDevIndicatorsOption match
