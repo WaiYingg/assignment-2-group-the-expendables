@@ -236,15 +236,13 @@ def main(args: Array[String]): Unit =
 // Performs specific analytical tasks on the provided DevIndicator data.
 class GlobalDevelopmentAnalysisService(data: Seq[DevIndicator]):
 
-// Q1: Finds the country with the highest life expectancy.
-def analyzeLifeExpectancyQ1(): Unit =
-  val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined)
-  if lifeExpectancyData.nonEmpty then
-    val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get)
-    println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year.map(_.toString).getOrElse("N/A")})")
-  else
-    println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.")
-
+def analyzeLifeExpectancyQ1(): Unit = // Analyzes the highest life expectancy.
+  val lifeExpectancyData = data.filter(_.lifeExpectancy.isDefined) // Filter for records with life expectancy.
+  if lifeExpectancyData.nonEmpty then // Proceeds only if there's valid life expectancy data
+    val bestLife = lifeExpectancyData.maxBy(_.lifeExpectancy.get) // Finds the record with the maximum life expectancy
+    println(s"Q1: Highest Life Expectancy: ${bestLife.lifeExpectancy.get} in ${bestLife.country} (${bestLife.year.map(_.toString).getOrElse("N/A")})") // Prints the country and its highest life expectancy
+  else // If no valid life expectancy data is found
+    println("Q1: Could not determine highest life expectancy due to missing data or no valid countries.") // Print error message.
 
 // Q2: Calculates a composite health and education score to find the best country.
 def analyzeHealthEducationQ2(): Unit =
