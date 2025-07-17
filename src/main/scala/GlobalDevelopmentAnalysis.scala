@@ -327,6 +327,11 @@ def analyzeHealthEducationQ2(): Unit =
     .toList
     .sortBy(-_._2) // Sort by score in descending order.
 
+  if finalCountryScoresWithNormalizedValues.nonEmpty then // If composite scores were successfully calculated for any country
+    val bestCountryData = finalCountryScoresWithNormalizedValues.head // Retrieves the top-scoring country
+    val countryName = bestCountryData._1 // Extracts the country's name
+    val compositeScore = bestCountryData._2 // Extracts the composite score
+    val (nLE, nCM, nSE, nHCI, nHDR) = bestCountryData._3 // Extracts the individual normalized scores
 
   if finalCountryScoresWithNormalizedValues.nonEmpty then
     val bestCountryData = finalCountryScoresWithNormalizedValues.head
