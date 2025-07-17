@@ -347,20 +347,17 @@ def analyzeHealthEducationQ2(): Unit =
   else
     println("\nQ2: No composite scores calculated. This may be due to missing data for all indicators across all countries.")
 
-
-// Q3: Analyzes forest area loss between 2000 and 2020.
-def analyzeForestAreaLossQ3(): Unit =
-  val forestLoss = data
-    .filter(r => r.year.contains(2000) || r.year.contains(2020))
-    .groupBy(_.country)
-    .collect {
-      case (country, records) =>
-        val area2000 = records.find(_.year.contains(2000)).flatMap(_.forestArea)
-        val area2020 = records.find(_.year.contains(2020)).flatMap(_.forestArea)
-        // Calculate loss if both 2000 and 2020 data are present.
-        (area2000, area2020) match
-          case (Some(a0), Some(a1)) => Some((country, a0 - a1))
-          case _ => None
+def analyzeForestAreaLossQ3(): Unit = // Method for Q3: analyze forest area loss.
+  val forestLoss = data // Calculates forest area loss
+    .filter(r => r.year.contains(2000) || r.year.contains(2020)) // Filter for years 2000 or 2020.
+    .groupBy(_.country) // Groups records by country
+    .collect { // Process each country group.
+      case (country, records) => // For each country and its relevant records
+        val area2000 = records.find(.year.contains(2000)).flatMap(.forestArea) // Gets forest area for 2000
+      val area2020 = records.find(.year.contains(2020)).flatMap(.forestArea) // Gets forest area for 2020
+      (area2000, area2020) match // Check if both years have data.
+        case (Some(a0), Some(a1)) => Some((country, a0 - a1)) // If both exist, calculates the loss (2000 - 2020)
+        case _ => None // Otherwise, no loss data.
     }
     .flatten // Flatten to remove None values.
 
